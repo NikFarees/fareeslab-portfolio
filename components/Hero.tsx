@@ -45,6 +45,13 @@ export default function Hero() {
             >
               View Projects
             </Link>
+            <a
+              href={site.documents.resume.href}
+              download
+              className="rounded-[11px] px-[14px] py-2.5 text-[14.5px] font-medium text-ink-soft underline decoration-line-strong underline-offset-4 transition-colors hover:text-ink hover:decoration-ink"
+            >
+              Download resume (PDF)
+            </a>
           </StaggerItem>
         </StaggerReveal>
 

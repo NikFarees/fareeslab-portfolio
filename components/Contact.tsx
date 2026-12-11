@@ -194,7 +194,7 @@ function FunWidget() {
 // ---------------------------------------------------------------------------
 // Contact section
 // ---------------------------------------------------------------------------
-type Row = { label: string; value: string; href: string; external?: boolean };
+type Row = { label: string; value: string; href: string; external?: boolean; download?: boolean };
 
 export default function Contact() {
   const c = site.contact;
@@ -208,6 +208,12 @@ export default function Contact() {
     { label: "GitHub", value: c.githubLabel, href: c.github, external: true },
     { label: "LinkedIn", value: c.linkedinLabel, href: c.linkedin, external: true },
     { label: "Phone", value: c.phoneLabel, href: whatsappUrl, external: true },
+    ...Object.values(site.documents).map((d) => ({
+      label: d.label,
+      value: `${d.href.split("/").pop()} · PDF, ${d.note}`,
+      href: d.href,
+      download: true,
+    })),
   ];
 
   return (
@@ -227,7 +233,7 @@ export default function Contact() {
             </Reveal>
             <Reveal delay={0.06}>
               <p className="mb-9 text-[18px] text-ink-soft">
-                Open to roles and freelance work. Reach out through any channel below.
+                Open to full-time roles and freelance work. Reach out through any channel below, or download my resume.
               </p>
             </Reveal>
 
@@ -237,6 +243,7 @@ export default function Contact() {
                   key={r.label}
                   href={r.href}
                   {...(r.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                  {...(r.download ? { download: "" } : {})}
                   className="group flex items-center gap-[18px] border-t border-line py-[18px] transition-all hover:pl-3.5"
                 >
                   <span className="w-[88px] flex-none font-mono text-[11px] uppercase tracking-[0.1em] text-ink-soft">
@@ -245,8 +252,12 @@ export default function Contact() {
                   <span className="text-[17px] transition-colors group-hover:text-accent">
                     {r.value}
                   </span>
-                  <span className="ml-auto text-ink-soft transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent">
-                    ↗
+                  <span
+                    className={`ml-auto text-ink-soft transition-all group-hover:text-accent ${
+                      r.download ? "group-hover:translate-y-0.5" : "group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                    }`}
+                  >
+                    {r.download ? "↓" : "↗"}
                   </span>
                 </a>
               ))}

@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { Project } from "@/data/projects";
 import Badge from "./Badge";
+import ProjectCover from "./ProjectCover";
 
 function VisibilityTag({ visibility }: { visibility: Project["visibility"] }) {
   const isPrivate = visibility === "Private";
@@ -35,16 +36,11 @@ export default function ProjectCard({ project, mainImage }: { project: Project; 
             className="object-cover transition-transform duration-500 motion-safe:group-hover:scale-[1.04]"
             sizes="(max-width: 768px) 100vw, 400px"
           />
+        ) : project.flow ? (
+          <ProjectCover project={project} />
         ) : (
           <span className="absolute inset-0 grid place-items-center font-mono text-[11.5px] text-[#a59e8e]">
             project preview
-          </span>
-        )}
-        {project.visibility === "Private" && (mainImage ?? project.images?.main) && (
-          <span className="absolute inset-0 flex items-center justify-center">
-            <span className="rounded-full bg-black/50 px-3 py-1 font-mono text-[10.5px] uppercase tracking-[0.12em] text-white/80 backdrop-blur-sm">
-              Generated image
-            </span>
           </span>
         )}
         <span className="absolute right-3 top-3">

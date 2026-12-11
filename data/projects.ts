@@ -18,67 +18,151 @@ export type Project = {
   visibility: Visibility;
   // Place images in public/image/projects/<slug>/. main is shown on the card and at top of detail page.
   images?: { main: string; gallery?: string[] };
+  // For private work with no screenshots: the main steps of the system, drawn as a flow on the card.
+  flow?: string[];
   // Only set links for public projects. Private projects omit them entirely.
   links?: { github?: string; live?: string };
 };
 
 export const projects: Project[] = [
   {
+    slug: "school-supplies-marketplace",
+    category: "Client Project",
+    title: "School Supplies Marketplace",
+    description:
+      "A multi-vendor marketplace where parents buy their child's booklist from the school's vendor, with FPX payments, courier delivery and vendor payouts.",
+    overview:
+      "A marketplace that connects school-supply vendors, schools and parents. A school publishes its booklist for each class, parents buy the whole list in a few taps, and the vendor packs and ships it. Payments go through FPX, deliveries are booked with couriers, and vendors are paid out after commission and gateway fees. I built it as the sole developer, from the database design to the go-live, including moving parents over from the old WordPress shop without asking anyone to reset a password.",
+    role: "Sole Developer",
+    contribution: [
+      "Built the finance reports and vendor payouts on SQL views that split commission, gateway fees and refunds. Building them caught a one-sen rounding error in the old numbers.",
+      "Used row locks so stock stays correct when many parents order the same item at once, and fixed duplicate delivery orders.",
+      "Added booklist import from a school's own PDF or Excel file, so staff no longer retype lists by hand.",
+      "Integrated Curlec FPX with a scheduled job that re-checks payments that were never confirmed, plus Lalamove and Ninja Van for delivery.",
+      "Moved existing WordPress accounts over without password resets and set up deploys with no downtime on shared hosting.",
+      "Cut the booklist page from 146 to 27 database queries.",
+    ],
+    stack: ["Laravel", "Filament", "MariaDB", "Curlec FPX", "Docker", "GitHub Actions"],
+    flow: ["School posts booklist", "Parent pays by FPX", "Vendor packs order", "Courier delivers"],
+    visibility: "Private",
+  },
+  {
+    slug: "ai-chat-mcp",
+    category: "Client Project",
+    title: "AI Chat for Business Systems",
+    subtitle: "MCP servers + WordPress plugin",
+    description:
+      "Connected the company's in-house AI chat to live systems through MCP, so staff and customers can ask about their own data. Then packaged it as a WordPress plugin.",
+    overview:
+      "The company runs its own AI chat service. My part was letting it answer questions from real business data without giving it more access than the person asking. On the marketplace, staff can ask about sales, refunds and deliveries, and parents can ask about their own orders. Each question goes through MCP tools I wrote, and every tool is read-only and checks who is asking before it returns anything. I then built a WordPress plugin that adds the same chat to any WordPress site as a chat bubble, shortcode or Elementor widget.",
+    role: "Software Engineer",
+    contribution: [
+      "Built an admin MCP server with read-only report tools (sales, refunds, deliveries), each checking the user's role first.",
+      "Built a parent MCP server whose tools are scoped to the parent's own children and orders, so one parent can never see another's data.",
+      "Built a WordPress plugin that drops the chat into any site as a chat bubble, shortcode or Elementor widget, with read-only tools for the user's account and WooCommerce orders.",
+      "Made the plugin update itself from GitHub releases, so client sites get fixes without anyone logging in to update them.",
+      "Built a document step that reads SSM and bank documents with the in-house AI service and turns them into records for staff to review, switching to another model when the quota runs out.",
+    ],
+    stack: ["Laravel", "MCP", "PHP", "WordPress", "WooCommerce", "Elementor"],
+    flow: ["User asks in chat", "In-house AI", "MCP tool checks role", "Read-only data"],
+    visibility: "Private",
+  },
+  {
+    slug: "whatsapp-business-portal",
+    category: "Client Project",
+    title: "WhatsApp Business Portal",
+    description:
+      "A multi-tenant WhatsApp Business messaging service: shared inbox, templates and bulk campaigns for each client, plus a REST API they can call from their own systems.",
+    overview:
+      "A messaging service that lets several businesses run their WhatsApp Business numbers from one portal. Each client signs up its own number, its team works from a shared inbox, and marketing sends approved templates as bulk campaigns. Clients can also send messages from their own systems through a versioned REST API. I built it alone, with most of the care going into rate limits, opt-outs and making the API safe to retry.",
+    role: "Sole Developer",
+    contribution: [
+      "Built WhatsApp sign-up for clients, a shared inbox, message templates and bulk campaigns limited to 20 messages per second per number.",
+      "Added opt-out keywords in English, Malay and Chinese so campaigns respect PDPA.",
+      "Designed a versioned REST API with hashed API keys, rate limits and idempotency keys for safe retries.",
+      "Signed every callback to clients and protected the callback URLs against SSRF.",
+    ],
+    stack: ["Laravel", "Filament", "WhatsApp Cloud API", "Redis", "MySQL", "Docker"],
+    flow: ["Client system", "REST API", "Rate limit + opt-out", "WhatsApp Cloud API"],
+    visibility: "Private",
+  },
+  {
+    slug: "workshop-loyalty-platform",
+    category: "Client Project",
+    title: "Workshop Loyalty Platform",
+    subtitle: "and a social-to-WordPress publisher",
+    description:
+      "A multi-tenant loyalty platform for an automotive parts company's workshop network, with five role panels and a points ledger that cannot be double-spent.",
+    overview:
+      "A loyalty platform for an automotive parts company and the workshops that sell its products. Each workshop is its own tenant, and five role panels give each type of user only the screens they need. Points are earned and redeemed through an add-only ledger, so the balance is always the sum of its history. For the same client I also built a publisher that copies their Facebook posts to their WordPress site automatically.",
+    role: "Lead Developer",
+    contribution: [
+      "Built the multi-tenant platform with five role panels and an add-only points ledger with row locks to stop double spending.",
+      "Found and fixed a data leak between tenants before it reached customers.",
+      "Built the Facebook-to-WordPress publisher alone: a queued importer that can resume old-post imports, skips duplicates and re-hosts the media.",
+      "Tracked down a stuck scheduler lock that had quietly stopped the sync, and fixed it.",
+    ],
+    stack: ["Laravel", "Filament", "MySQL", "Redis", "Docker"],
+    flow: ["Workshop purchase", "Points ledger", "Customer balance", "Redemption"],
+    visibility: "Private",
+  },
+  {
     slug: "online-auction-platform",
     category: "Client Project",
-    title: "Online Auction Platform",
+    title: "Car Auction Platform",
+    subtitle: "Back office, live console and bidder app",
     description:
-      "A real-time vehicle auction platform. Live bidding runs over WebSockets so 100+ bidders can compete on the same lot at once without the price going stale.",
+      "A vehicle auction system for repossessed cars. I built the back-office workflow, the console staff use to run live auctions for 100+ bidders, and the Android and iOS bidder app.",
     overview:
-      "A production auction platform for one of Malaysia's larger online vehicle auctions. Bids travel over a WebSocket layer (Socket.IO on the client, a Ratchet/Pawl socket server on the backend) so every participant sees the current price the moment it changes. The Laravel API handles authentication, payments, and the auction lifecycle, while a separate Next.js portal gives bidders the public-facing experience. The hard part is keeping bids consistent when many people fight over one lot in the final seconds, so the backend is built around that.",
-    role: "Backend Software Developer",
+      "An online auction system for repossessed vehicles. A car comes in from the bank, is stocked into the yard, inspected, scheduled into an auction and settled after the hammer falls. During my internship I built that back-office flow and the console staff use to run a live auction, where bids travel over Socket.IO to 100+ bidders at once. Later I built the bidder app for Android and iOS on the team's existing API and socket server.",
+    role: "Developer",
     contribution: [
-      "Built the real-time bidding backend on a Socket.IO + Ratchet/Pawl socket layer, holding bids consistent for 100+ concurrent users during live events.",
-      "Developed the Laravel API with Sanctum token auth, plus Razorpay payment processing and webhook handling for deposits and settlements.",
-      "Integrated the GVIS vehicle-data service and ran the auction lifecycle (parallel and bank auctions) through scheduled cron jobs for lot expiry and event checks.",
-      "Cut post-launch issues by about 30% by testing and hardening the bidding and payment paths before each event.",
+      "Built the back-office workflow: repossession intake, yard stock-in, inspection, auction scheduling and settlement, with checks that stop empty auctions going live and lock reserve prices once live.",
+      "Built the live auction console with automatic lot changes, broadcast messages and timing synced with the server.",
+      "Added bulk CSV lot upload with per-row error reports, invoices, payment vouchers, Certificates of Sale and a deposit-forfeit workflow with an audit history.",
+      "Built the bidder app in about six weeks with NativePHP: biometric login, IC upload with the camera, and live bidding protected against double bids and duplicate events after reconnecting.",
+      "Wrote one API layer of about 50 methods with mock data, so the app UI could be built before the backend endpoints were ready.",
     ],
-    stack: ["Laravel", "Sanctum", "Socket.IO", "Next.js", "MySQL", "Docker"],
+    stack: ["Laravel", "Socket.IO", "NativePHP", "MySQL", "Docker"],
+    flow: ["Vehicle intake", "Inspection", "Live auction", "Settlement"],
     visibility: "Private",
-    // No links — private client work.
   },
   {
     slug: "school-donation-system",
     category: "Client Project",
-    title: "School Donation Management System",
+    title: "Education Donation Platform",
     description:
-      "A school donation (Sumbangan) system built from an empty repo to production. Schools post needs, sponsors donate, and admins allocate donations against requests.",
+      "A platform that matches sponsors to school requests. Schools post what they need, sponsors donate, and admins allocate donations against requests.",
     overview:
-      "A donation management system for schools, started from a fresh project and taken all the way to production. Schools register and submit requests for what they need, sponsors register and donate cash or items, and admins match donations to the right requests. Every status change runs through an approval workflow with rejection reasons, and an activity log records who did what. I also owned the delivery pipeline: GitHub Actions CI/CD with separate staging and production servers set up from nothing.",
-    role: "Backend Software Developer",
+      "A donation platform for an education foundation. Schools register and submit requests for what they need, sponsors register and donate cash or items, and admins match donations to the right requests. Every status change runs through an approval workflow with reasons for rejection, and an audit trail records who did what. I worked on it as a co-developer.",
+    role: "Co-Developer",
     contribution: [
-      "Started the project from an empty repo and built the school, sponsor, request, donation, and allocation domain end to end.",
-      "Built approval workflows (with rejection reasons) and an activity audit log so every record change is traceable.",
-      "Set up three role-scoped Filament panels for schools, sponsors, and admins, each seeing only what it should.",
-      "Configured GitHub Actions CI/CD with separate staging and production servers, taking manual deploy steps to zero.",
+      "Built the School and Sponsor portals and registration approval with email notifications.",
+      "Built the finance report, the audit trail and a data-check command that flags records that don't add up.",
+      "Made the staging and production deploys safer against failed or overlapping runs.",
     ],
-    stack: ["Laravel", "Filament", "GitHub Actions", "MySQL", "Redis", "Docker"],
+    stack: ["Laravel", "Filament", "GitHub Actions", "MySQL", "Docker"],
+    flow: ["School request", "Approval", "Sponsor donates", "Allocation"],
     visibility: "Private",
-    // No links — private client work.
   },
   {
     slug: "air-conditioning-service-system",
     category: "Client Project",
-    title: "Air-Conditioning Service Management System",
+    title: "Air-Conditioning Service ERP",
     description:
-      "A multi-vendor air-conditioning service platform. Each vendor sees only its own data, and a service job moves from quotation to approval to a scheduled technician on site.",
+      "A four-panel field-service system for an air-conditioning company. A service job moves from quotation to approval to a technician on site, who works from a mobile panel.",
     overview:
-      "A service-management platform for air-conditioning operations, part of a suite of internal tools I built for the same client. It is multi-tenant: many vendors and branches share one app but each sees only its own customers and jobs. A service order runs a full lifecycle (roughly 47 states) from request to quotation, customer approval, technician assignment, on-site work with photo evidence, then invoicing. Access is governed by role-based permissions, and technician commission is snapshotted when a job closes.",
-    role: "Backend Software Developer",
+      "A field-service system for an air-conditioning service company, split into four panels, one for each kind of user. A service order runs from request to quotation, customer approval, technician assignment and on-site work with photo evidence, then invoicing. I tested and refined it during my internship and kept building it as a co-developer after.",
+    role: "Co-Developer",
     contribution: [
-      "Built multi-tenant isolation so each vendor and branch only accesses its own service orders, customers, and pricing.",
-      "Modelled the full service-order lifecycle: quotation, customer approval, technician scheduling and check-ins, and photo-evidence gates before a job can complete.",
-      "Set up role-based access control with Filament Shield and Spatie Permission, plus commission and profit snapshots per closed job.",
-      "Helped cut admin task time by about 25% across the internal systems and tracked fixes through GitHub Issues.",
+      "Built the service-order centre, technician commission and payouts, and department-based access.",
+      "Built a mobile technician panel with a live camera that watermarks every photo, cutting admin task time by about 25%.",
+      "Moved WhatsApp messaging to Bird's new API, and added quotations and satisfaction surveys sent as WhatsApp links in English, Malay and Chinese.",
+      "Wrote database seeders for test and staging data and kept the developer documentation up to date.",
     ],
-    stack: ["Laravel", "Filament", "Filament Shield", "MySQL", "Redis", "Docker"],
+    stack: ["Laravel", "Filament", "Bird API", "MySQL", "Redis", "Docker"],
+    flow: ["Service request", "Quotation", "Technician on site", "Invoice"],
     visibility: "Private",
-    // No links — private client work.
   },
   {
     slug: "gym-management-system",
@@ -96,6 +180,7 @@ export const projects: Project[] = [
       "Built multi-branch support so one system runs multiple locations with branch-scoped member records and access profiles.",
     ],
     stack: ["Laravel", "Filament", "HIKVision API", "Razorpay", "MySQL", "Docker"],
+    flow: ["Membership", "Sync to door", "Face or card entry", "Access log"],
     visibility: "Private",
     // No links — private client work.
   },
@@ -115,6 +200,7 @@ export const projects: Project[] = [
       "Set up GitHub Actions CI/CD that auto-deploys to separate staging and production servers on push.",
     ],
     stack: ["Laravel", "Filament", "Livewire", "MySQL", "Docker", "GitHub Actions"],
+    flow: ["Sales order", "Approval", "AutoCount sync", "Reward points"],
     visibility: "Private",
     // No links — private client work.
   },
@@ -137,8 +223,29 @@ export const projects: Project[] = [
       "Hardened security: XSS escaping on user content, a CORS origin allowlist on the edge functions, X-Frame-Options and X-Content-Type-Options headers, and the service-role key kept server-side.",
     ],
     stack: ["HTML", "CSS", "JavaScript", "Supabase", "Vercel"],
+    flow: ["Draft module", "Live co-editing", "Compliance check", "Submit"],
     visibility: "Private",
     // No links — private client work.
+  },
+  {
+    slug: "cikgu-offline",
+    category: "Personal Project",
+    title: "Cikgu Offline",
+    subtitle: "Offline AI Tutor Agent",
+    description:
+      "An SPM Form 4 Mathematics tutor that runs entirely on a laptop with Wi-Fi off. 2nd place, Agentic AI Challenge (Open Category), Festival Idea Putrajaya 2026.",
+    overview:
+      "Cikgu Offline is an AI tutor for SPM Mathematics (KSSM Form 4) that works without internet, built for students in places where the connection can't be trusted. A local Qwen3 4B model decides what to teach: it reads a short diagnostic, writes a study plan with reasons, and picks the next question and its difficulty. Python checks every answer, so marking is always correct and the model never does the maths. It covers all 10 chapters in Bahasa Melayu and English, and teachers get a class view of which skills need work. I built it solo and it took 2nd place in the Open Category of the Agentic AI Challenge at Festival Idea Putrajaya 2026, run by the Ministry of Higher Education.",
+    role: "Solo Developer",
+    contribution: [
+      "Built the agent loop with 8 tools on a local Qwen3 model running in Ollama, so it works with Wi-Fi off.",
+      "Kept every answer on the server and checked it in Python, so the model can't give the answer away or mark it wrong.",
+      "Added reply filters that remove answer reveals and Indonesian wording from the model's replies.",
+      "Built a question generator where the wrong options come from common student mistakes, in Malay and English.",
+      "Built a teacher view that shows which skills each student is stuck on, and a judge mode with a live log of the agent's tool calls.",
+    ],
+    stack: ["Python", "FastAPI", "Ollama", "Qwen3", "Next.js", "TypeScript"],
+    visibility: "Private",
   },
   {
     slug: "fareeslab-portfolio",
@@ -178,8 +285,8 @@ export const projects: Project[] = [
       "Built the full stack solo: a Next.js App Router frontend, a Supabase Postgres backend, and Server Actions behind every mutation.",
       "Designed the schema with row-level security so each user can only ever touch their own rows.",
       "Implemented daily budgeting with carry-forward overspend logic and the EPF/SOCSO/EIS statutory deduction math.",
-      "Built a Google Gemini AI assistant with a propose-then-confirm flow: it drafts the entry, the user approves, then a server action writes it.",
-      "Hardened auth and security with Cloudflare Turnstile, optional TOTP MFA, Upstash rate limiting, and a strict Content-Security-Policy.",
+      "Built a voice and text AI assistant on Google Gemini with 21 tools. The model only drafts entries; the user confirms before anything is saved, through the same checks the forms use, and it switches model when one is unavailable.",
+      "Hardened auth and security with Cloudflare Turnstile, optional TOTP MFA, Upstash rate limiting, and a per-request Content-Security-Policy.",
     ],
     stack: ["Next.js", "TypeScript", "Supabase", "PostgreSQL", "Tailwind CSS", "Gemini AI"],
     visibility: "Public",

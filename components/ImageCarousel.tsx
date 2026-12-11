@@ -9,10 +9,9 @@ type Props = {
   images: string[];
   alt: string;
   url?: string;
-  isGenerated?: boolean;
 };
 
-export default function ImageCarousel({ images, alt, url = "fareeslab.dev", isGenerated = false }: Props) {
+export default function ImageCarousel({ images, alt, url = "fareeslab.dev" }: Props) {
   const [index, setIndex] = useState(0);
   const [lightbox, setLightbox] = useState(false);
   const [windowState, setWindowState] = useState<WindowState>("open");
@@ -133,13 +132,6 @@ export default function ImageCarousel({ images, alt, url = "fareeslab.dev", isGe
                 ⤢ expand
               </span>
 
-              {isGenerated && (
-                <span className="absolute inset-0 z-20 flex items-center justify-center pointer-events-none">
-                  <span className="rounded-full bg-black/50 px-3 py-1 font-mono text-[10.5px] uppercase tracking-[0.12em] text-white/80 backdrop-blur-sm">
-                    Generated image
-                  </span>
-                </span>
-              )}
 
               {images.length > 1 && (
                 <>
@@ -269,13 +261,6 @@ export default function ImageCarousel({ images, alt, url = "fareeslab.dev", isGe
                 className="h-auto max-h-[80vh] w-full rounded-[10px] object-contain"
                 priority
               />
-              {isGenerated && (
-                <span className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                  <span className="rounded-full bg-black/50 px-3 py-1 font-mono text-[10.5px] uppercase tracking-[0.12em] text-white/80 backdrop-blur-sm">
-                    Generated image
-                  </span>
-                </span>
-              )}
             </div>
 
             {/* Prev / Next — below image on mobile, overlaid on desktop */}
