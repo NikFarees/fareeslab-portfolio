@@ -8,6 +8,7 @@ import Footer from "@/components/Footer";
 import Reveal, { StaggerReveal, StaggerItem } from "@/components/Reveal";
 import Badge from "@/components/Badge";
 import ImageCarousel from "@/components/ImageCarousel";
+import ProjectCover from "@/components/ProjectCover";
 
 // Pre-render a static page for every project at build time.
 export function generateStaticParams() {
@@ -127,7 +128,9 @@ export default function ProjectDetail({
           ) : (
             <div className="mt-6 flex max-w-[560px] items-center gap-2.5 rounded-[12px] border border-[#e0c4a6] bg-accent-wash px-4 py-3.5 text-[13.5px] text-[#8a5631]">
               {isPrivate
-                ? "This is a private client project. Source code and live link are not publicly available."
+                ? project.category === "Client Project"
+                  ? "This is private client work. Source code and live link are not publicly available."
+                  : "The source code is private. A demo is available on request."
                 : "Links for this project will be added soon."}
             </div>
           )}
@@ -161,16 +164,34 @@ export default function ProjectDetail({
               </StaggerReveal>
             </section>
 
-            {allImages.length > 0 && (
-              <ImageCarousel
-                images={allImages}
-                alt={project.title}
-                url={project.links?.live
-                  ? project.links.live.replace(/^https?:\/\//, "")
-                  : project.slug}
-                isGenerated={isPrivate}
-              />
-            )}
+            {allImages.length > 0 ? (
+              <section>
+                <ImageCarousel
+                  images={allImages}
+                  alt={project.title}
+                  url={project.links?.live
+                    ? project.links.live.replace(/^https?:\/\//, "")
+                    : project.slug}
+                />
+                {project.category === "Client Project" && (
+                  <p className="mt-3 text-[13.5px] text-ink-soft">
+                    Example screens only. Redrawn with demo data and a different design to keep client systems confidential.
+                  </p>
+                )}
+              </section>
+            ) : project.flow ? (
+              <section>
+                <h2 className="mb-3.5 text-[23px] font-semibold tracking-[-0.01em]">
+                  How it works
+                </h2>
+                <div className="overflow-hidden rounded-[16px] border border-line">
+                  <ProjectCover project={project} size="lg" />
+                </div>
+                <p className="mt-3 text-[13.5px] text-ink-soft">
+                  Client work under confidentiality, so screenshots aren&apos;t shown.
+                </p>
+              </section>
+            ) : null}
           </Reveal>
 
           {/* Meta sidebar */}
