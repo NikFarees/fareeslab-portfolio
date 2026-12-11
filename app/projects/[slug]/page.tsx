@@ -175,7 +175,7 @@ export default function ProjectDetail({
                 />
                 {project.category === "Client Project" && (
                   <p className="mt-3 text-[13.5px] text-ink-soft">
-                    Example screens only. Names, numbers, logos and colours were changed to keep client details confidential.
+                    Example screens only. Redrawn with demo data and a different design to keep client systems confidential.
                   </p>
                 )}
               </section>
