@@ -165,13 +165,20 @@ export default function ProjectDetail({
             </section>
 
             {allImages.length > 0 ? (
-              <ImageCarousel
-                images={allImages}
-                alt={project.title}
-                url={project.links?.live
-                  ? project.links.live.replace(/^https?:\/\//, "")
-                  : project.slug}
-              />
+              <section>
+                <ImageCarousel
+                  images={allImages}
+                  alt={project.title}
+                  url={project.links?.live
+                    ? project.links.live.replace(/^https?:\/\//, "")
+                    : project.slug}
+                />
+                {project.category === "Client Project" && (
+                  <p className="mt-3 text-[13.5px] text-ink-soft">
+                    Example screens only. Names, numbers, logos and colours were changed to keep client details confidential.
+                  </p>
+                )}
+              </section>
             ) : project.flow ? (
               <section>
                 <h2 className="mb-3.5 text-[23px] font-semibold tracking-[-0.01em]">

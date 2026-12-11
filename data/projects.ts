@@ -107,6 +107,26 @@ export const projects: Project[] = [
     visibility: "Private",
   },
   {
+    slug: "client-support-portal",
+    category: "Client Project",
+    title: "Client Support Portal",
+    subtitle: "Tickets, warranties and site monitoring",
+    description:
+      "The portal clients use to raise support tickets, and the team uses to track warranties and keep an eye on 100+ client WordPress sites.",
+    overview:
+      "A support portal for a software house with many clients. Clients submit a ticket from a public form and check its status without logging in. Inside, the team works the tickets, tracks each client's warranty and maintenance period, and sees every client WordPress site in one place: which are down, which need updates and whose SSL or domain is about to expire. I lead it with four other developers.",
+    role: "Lead Developer",
+    contribution: [
+      "Lead the project with four other developers, splitting the work and reviewing what goes in.",
+      "Built the ticket reports and the warranty and maintenance tracking for each client.",
+      "Connected WordPress site monitoring through MainWP, so updates, security checks and site health show up on one dashboard.",
+      "Added domain-expiry and SSL checks that post alerts to Discord before anything lapses.",
+      "Built a system-updates page generated from merged GitHub pull requests, so clients can see what changed.",
+    ],
+    stack: ["Laravel", "Filament", "MainWP", "Discord", "MySQL", "Docker"],
+    visibility: "Private",
+  },
+  {
     slug: "online-auction-platform",
     category: "Client Project",
     title: "Car Auction Platform",
