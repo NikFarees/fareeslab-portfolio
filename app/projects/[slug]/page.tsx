@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import "../../globals.css";
 import { notFound } from "next/navigation";
 import { projects, getProject } from "@/data/projects";
 import { resolveProjectImages } from "@/lib/project-images";
@@ -63,12 +63,12 @@ export default function ProjectDetail({
       <main className="wrap pb-24 pt-12">
         {/* Header */}
         <Reveal>
-          <Link
-            href="/#projects"
+          <a
+            href="/#work"
             className="font-mono text-[12.5px] text-accent transition-colors hover:text-accent-dark"
           >
-            ← All projects
-          </Link>
+            ← Back to the passport
+          </a>
 
           <p className="mt-8 font-mono text-[11.5px] uppercase tracking-[0.08em] text-ink-soft">
             Projects / {project.category}

@@ -3,12 +3,12 @@
  * Values mirror the design tokens in tailwind.config.ts — keep them in sync.
  */
 export const ogColors = {
-  paper: "#F4F0E6",
-  surface: "#FAF7F0",
-  ink: "#1B1A18",
-  inkSoft: "#6C6962",
-  line: "#E5DDD0",
-  accent: "#CC6B4D",
+  paper: "#F6EEDD",
+  surface: "#FAF4E8",
+  ink: "#2A0E15",
+  inkSoft: "#6E5552",
+  line: "#E6D6C2",
+  accent: "#7E1F33",
 } as const;
 
 export const ogSize = { width: 1200, height: 630 };

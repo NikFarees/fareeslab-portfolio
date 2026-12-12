@@ -1,4 +1,4 @@
-import Link from "next/link";
+import "./globals.css";
 
 export default function NotFound() {
   return (
@@ -13,12 +13,12 @@ export default function NotFound() {
         <p className="mt-3 text-[17px] text-ink-soft">
           That page doesn&rsquo;t exist or has moved.
         </p>
-        <Link
+        <a
           href="/"
           className="mt-8 inline-block rounded-[11px] bg-accent px-[18px] py-2.5 text-[14.5px] font-medium text-white shadow-primary transition-colors hover:bg-accent-dark"
         >
           Back home
-        </Link>
+        </a>
       </div>
     </main>
   );
