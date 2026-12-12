@@ -445,3 +445,49 @@ footer { text-align: center; color: var(--soft); font-size: 14px; padding: 20px 
 /* Instructions that depend on the device */
 .hint-touch { display: none; }
 @media (max-width: 980px) { .hint-wide { display: none; } .hint-touch { display: inline; } }
+
+/* ================= phone: shorter page ================= */
+.swipe-hint, .stop-strip { display: none; }
+@media (max-width: 980px) {
+  /* Less air between sections; the passport fits one screen with its tabs and arrows. */
+  :root { --ph: clamp(540px, calc(100svh - 170px), 640px); }
+  section.block { padding: 60px 0; }
+  .head { margin-bottom: 22px; }
+  .head p { font-size: 16px; }
+
+  /* Scrapbook: one row you swipe through, instead of a tall stack. */
+  .swipe-hint { display: block; font-size: 18px; color: var(--oxblood); margin: -6px 0 4px; }
+  .board { flex-direction: row; align-items: center; gap: 26px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory;
+    margin: 0 -28px; padding: 30px 28px 34px; scrollbar-width: none; }
+  .board::-webkit-scrollbar { display: none; }
+  .scrap { flex: 0 0 auto; scroll-snap-align: center; max-width: 78vw; }
+  .polaroid { width: 250px; }
+  .tickets { width: 300px; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 34px; }
+  .ticket { min-height: 64px; }
+  .ticket .side { width: 22px; }
+  .ticket .side span { font-size: 9px; }
+  .ticket .body { padding: 8px 8px 8px 10px; }
+  .ticket .nm { font-size: 13px; }
+  .tickets-title { top: -34px; }
+
+  /* Journal: a strip of stops replaces the tall map. */
+  .journal { grid-template-columns: minmax(0, 1fr); }
+  .jpage { min-width: 0; }
+  .mapbox, .map-hint { display: none; }
+  .jpage.l { padding: 26px 0 18px 52px; }
+  .jpage.l .jtitle { font-size: 28px; padding-right: 18px; }
+  .stop-strip { display: flex; gap: 10px; margin-top: 14px; overflow-x: auto; scroll-snap-type: x proximity; padding: 4px 18px 8px 0; scrollbar-width: none; }
+  .stop-strip::-webkit-scrollbar { display: none; }
+  .stop-chip { flex: 0 0 auto; scroll-snap-align: start; text-align: left; font-family: var(--hand); font-size: 15px; line-height: 1.15; color: #2C1A10;
+    padding: 7px 12px 8px; border: 2px solid #7A2A2A; border-radius: 6px; background: rgba(255,255,255,.25); transition: background .2s, color .2s; }
+  .stop-chip small { display: block; font-family: var(--type); font-size: 11.5px; color: #7A2A2A; }
+  .stop-chip.q { border-style: dashed; }
+  .stop-chip[aria-current="true"] { background: #7A2A2A; color: var(--aged); }
+  .stop-chip[aria-current="true"] small { color: #F0D9C4; }
+  .jpage.r { padding-top: 26px; }
+
+  /* Postcard: a bit tighter. */
+  .pc-back .msg { font-size: 17px; }
+  .lines { margin-top: 100px; }
+  .lines p { min-height: 38px; }
+}

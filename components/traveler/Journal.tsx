@@ -37,7 +37,7 @@ export default function Journal() {
   const [idx, setIdx] = useState(CURRENT);
   const [changes, setChanges] = useState(0);
   const [today, setToday] = useState<Date | null>(null);
-  const details = useRef<HTMLDivElement>(null);
+  const stripRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setToday(new Date());
@@ -45,17 +45,21 @@ export default function Journal() {
     if (p !== null) setIdx(Math.max(0, Math.min(STOPS.length - 1, Number(p))));
   }, []);
 
-  const show = (i: number, fromMap = false) => {
+  const show = (i: number) => {
     const n = Math.max(0, Math.min(STOPS.length - 1, i));
-    // On a phone the details sit below the map: bring them into view after a tap on the map.
-    if (fromMap && matchMedia("(max-width: 980px)").matches) {
-      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      details.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
-    }
     if (n === idx) return;
     setIdx(n);
     setChanges((c) => c + 1);
   };
+
+  // Phone: keep the chosen stop centred in the strip, without scrolling the page itself.
+  useEffect(() => {
+    const strip = stripRef.current;
+    const chip = strip?.querySelector<HTMLElement>('[aria-current="true"]');
+    if (!strip || !chip) return;
+    const left = chip.offsetLeft - (strip.clientWidth - chip.offsetWidth) / 2;
+    strip.scrollTo({ left, behavior: changes ? "smooth" : "auto" });
+  }, [idx, changes]);
 
   const s = STOPS[idx];
   const when = s.next ? "Coming up" : `${s.from.toUpperCase()} – ${s.to === "now" ? "NOW" : s.to.toUpperCase()}`;
@@ -66,6 +70,15 @@ export default function Journal() {
       <div className="jpage l">
         <p className="jtitle">The route so far</p>
         <p className="map-hint">Six stops, oldest at the bottom. Pick one to read it.</p>
+        {/* Phone: the map becomes a strip of stops you swipe through. */}
+        <div className="stop-strip" ref={stripRef}>
+          {STOPS.map((st, i) => (
+            <button key={st.year + st.short} className={`stop-chip ${st.next ? "q" : ""}`} aria-current={i === idx} onClick={() => show(i)}>
+              <small>{st.year}</small>
+              {st.short}
+            </button>
+          ))}
+        </div>
         <div className="mapbox">
           <svg className="sketch" viewBox="0 0 420 520" preserveAspectRatio="none" aria-hidden="true">
             {/* contour lines, mountains, trees, sea */}
@@ -85,7 +98,7 @@ export default function Journal() {
             return (
               <span key={st.year + st.short}>
                 <button className={`pin ${st.next ? "q" : ""}`} style={{ left: L, top: T }} aria-current={i === idx}
-                  aria-label={`${st.year}: ${st.short}`} onClick={() => show(i, true)}>
+                  aria-label={`${st.year}: ${st.short}`} onClick={() => show(i)}>
                   {st.next ? "?" : i + 1}
                 </button>
                 <span className={`plabel ${st.side === "left" ? "left" : ""}`}
@@ -98,7 +111,7 @@ export default function Journal() {
         </div>
       </div>
 
-      <div className="jpage r" aria-live="polite" ref={details}>
+      <div className="jpage r" aria-live="polite">
         {s.now && (
           <div className="now-stamp">
             <svg width="96" height="96" viewBox="0 0 96 96" filter="url(#ink)" aria-hidden="true">

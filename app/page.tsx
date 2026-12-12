@@ -82,7 +82,10 @@ export default function Home() {
         <div className="wrap">
           <div className="head">
             <h2>Achievements</h2>
-            <p>Awards, certificates and the things I did outside class, kept in a scrapbook. Pick anything up and move it.</p>
+            <p>
+              Awards, certificates and the things I did outside class, kept in a scrapbook.{" "}
+              <span className="hint-wide">Pick anything up and move it.</span>
+            </p>
           </div>
           <Scrapbook />
         </div>
@@ -92,7 +95,11 @@ export default function Home() {
         <div className="wrap">
           <div className="head">
             <h2>Experience</h2>
-            <p>My route so far, from my first programming class to my job now. Click a stop on the map to read what I did there.</p>
+            <p>
+              My route so far, from my first programming class to my job now.{" "}
+              <span className="hint-wide">Click a stop on the map to read what I did there.</span>
+              <span className="hint-touch">Tap a stop to read what I did there.</span>
+            </p>
           </div>
           <Journal />
         </div>

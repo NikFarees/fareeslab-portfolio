@@ -23,6 +23,8 @@ const Note = ({ children }: { children: ReactNode }) => (
 /** Awards, certificates and activities, laid out like a scrapbook page. */
 export default function Scrapbook() {
   return (
+    <>
+    <p className="swipe-hint hand">Swipe through the scrapbook →</p>
     <ScrapBoard>
       <figure className="scrap polaroid hand" style={at(0, 10, -4)}>
         <span className="tape" />
@@ -105,5 +107,6 @@ export default function Scrapbook() {
       </Card>
       <p className="drag-hint" style={{ left: 1000, top: 810, transform: "rotate(-5deg)" }}>psst, everything here can be dragged</p>
     </ScrapBoard>
+    </>
   );
 }
