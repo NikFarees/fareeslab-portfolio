@@ -61,7 +61,7 @@ export default function Home() {
                 <a className="pill line" href="#contact">Send me a postcard</a>
               </div>
             </div>
-            <BoardingPass resume={documents.resume.href} />
+            <BoardingPass stubs={[documents.resume, documents.cv]} />
           </section>
         </div>
 
@@ -70,7 +70,9 @@ export default function Home() {
           <h2>Work</h2>
           <p>
             All {passportProjects.length} projects, filed like a passport: {clientCount} for clients,{" "}
-            {passportProjects.length - clientCount} of my own. Click or drag a page to turn it, or use the arrow keys.
+            {passportProjects.length - clientCount} of my own.{" "}
+            <span className="hint-wide">Click or drag a page to turn it, or use the arrow keys.</span>
+            <span className="hint-touch">Swipe or tap a page to turn it.</span>
           </p>
         </div>
         <Passport projects={passportProjects} />
@@ -113,7 +115,9 @@ export default function Home() {
   );
 }
 
-function BoardingPass({ resume }: { resume: string }) {
+type Doc = { href: string; label: string; note: string };
+
+function BoardingPass({ stubs }: { stubs: Doc[] }) {
   const cells = [
     ["Passenger", "Nik Farees"],
     ["Flight", "NF 2026"],
@@ -139,17 +143,22 @@ function BoardingPass({ resume }: { resume: string }) {
           </div>
           <div className="barcode" aria-hidden="true" />
         </div>
-        <a className="stub" href={resume} aria-label="Download my resume (PDF)">
-          <span className="t">Stub</span>
-          <span><span className="big">Resume</span><br /><span className="dl">Download PDF</span></span>
-          <span className="t">1 page</span>
-        </a>
+        {/* Two tear-off stubs: each one downloads a document. */}
+        <div className="stub">
+          {stubs.map((d, i) => (
+            <a key={d.href} className="stub-part" href={d.href} download aria-label={`Download my ${d.label.toLowerCase()} (PDF, ${d.note})`}>
+              <span className="t">Stub {i + 1} of {stubs.length}</span>
+              <span><span className="big">{d.label}</span><br /><span className="dl">Download PDF</span></span>
+              <span className="t">{d.note}</span>
+            </a>
+          ))}
+        </div>
       </div>
       <p className="tear-note">
         <svg viewBox="0 0 40 36" fill="none" stroke="#7E1F33" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
           <path d="M6 32 C 10 18, 22 10, 34 6 M34 6 L25 5 M34 6 L30 14" />
         </svg>
-        tear off my resume
+        tear off my resume or CV
       </p>
     </div>
   );

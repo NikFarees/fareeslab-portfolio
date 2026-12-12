@@ -268,7 +268,9 @@ section.block { padding: 110px 0; position: relative; }
 @media (prefers-reduced-motion: reduce) { .stop-body.write { animation: none; } }
 .stop-sticky { right: -140px; top: 170px; }
 @media (max-width: 980px) {
-  .jpage.l { padding: 30px 18px 30px 52px; }
+  .jpage.l { padding: 30px 18px 22px 52px; }
+  .mapbox { min-height: 400px; }
+  .jpage.r { scroll-margin-top: 16px; }
   .plabel { font-size: 14px; white-space: normal; width: 104px; } .plabel small { font-size: 11px; }
   .stop-nav { gap: 10px; font-size: 15px; } .stop-nav button { font-size: 16px; }
   .pin { width: 28px; height: 28px; margin: -14px 0 0 -14px; font-size: 14px; }
@@ -421,3 +423,25 @@ footer { text-align: center; color: var(--soft); font-size: 14px; padding: 20px 
 .emblem-nf { font-family: var(--font-gloock), Georgia, serif; }
 .svg-label { font-family: var(--font-hanken), system-ui, sans-serif; font-weight: 800; }
 .book.no-anim, .book.no-anim .leaf { transition: none !important; }
+/* On a phone, a page being swiped back must show even though it was turned away. */
+.single .leaf.held { visibility: visible; }
+
+/* ---- boarding pass: two tear-off stubs (resume and full CV) ---- */
+.pass .stub { background: none; padding: 0; display: grid; grid-template-rows: 1fr 1fr; border-left: 0; -webkit-mask: none; mask: none; transform: none !important; }
+.stub-part { position: relative; background: var(--oxblood); color: var(--paper); padding: 14px 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; text-decoration: none; border-left: 2px dashed rgba(246,238,221,.5); transition: transform .35s cubic-bezier(.3,1.3,.5,1); }
+.stub-part:first-child { border-radius: 0 16px 0 0; -webkit-mask: radial-gradient(circle 13px at 0 0, transparent 12px, #000 13px); mask: radial-gradient(circle 13px at 0 0, transparent 12px, #000 13px); }
+.stub-part:last-child { border-radius: 0 0 16px 0; border-top: 2px dashed rgba(246,238,221,.45); -webkit-mask: radial-gradient(circle 13px at 0 100%, transparent 12px, #000 13px); mask: radial-gradient(circle 13px at 0 100%, transparent 12px, #000 13px); }
+.stub-part:first-child:hover, .stub-part:first-child:focus-visible { transform: translate(12px, -8px) rotate(-5deg); }
+.stub-part:last-child:hover, .stub-part:last-child:focus-visible { transform: translate(14px, 8px) rotate(5deg); }
+.stub-part .big { font-size: 26px; }
+@media (max-width: 980px) {
+  .stub-part { padding: 10px 10px; }
+  .stub-part .big { font-size: 17px; }
+  .stub-part .dl { font-size: 12px; }
+  .stub-part .t { font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) { .stub-part { transition: none; } }
+
+/* Instructions that depend on the device */
+.hint-touch { display: none; }
+@media (max-width: 980px) { .hint-wide { display: none; } .hint-touch { display: inline; } }

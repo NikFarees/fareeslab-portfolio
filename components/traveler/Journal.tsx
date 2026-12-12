@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { journeyStops as STOPS, type JourneyStop } from "@/data/traveler";
 
 const MONTHS: Record<string, number> = { Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5, Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11 };
@@ -37,6 +37,7 @@ export default function Journal() {
   const [idx, setIdx] = useState(CURRENT);
   const [changes, setChanges] = useState(0);
   const [today, setToday] = useState<Date | null>(null);
+  const details = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setToday(new Date());
@@ -44,8 +45,13 @@ export default function Journal() {
     if (p !== null) setIdx(Math.max(0, Math.min(STOPS.length - 1, Number(p))));
   }, []);
 
-  const show = (i: number) => {
+  const show = (i: number, fromMap = false) => {
     const n = Math.max(0, Math.min(STOPS.length - 1, i));
+    // On a phone the details sit below the map: bring them into view after a tap on the map.
+    if (fromMap && matchMedia("(max-width: 980px)").matches) {
+      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      details.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    }
     if (n === idx) return;
     setIdx(n);
     setChanges((c) => c + 1);
@@ -59,7 +65,7 @@ export default function Journal() {
     <div className="journal">
       <div className="jpage l">
         <p className="jtitle">The route so far</p>
-        <p className="map-hint">Six stops, oldest at the bottom.</p>
+        <p className="map-hint">Six stops, oldest at the bottom. Pick one to read it.</p>
         <div className="mapbox">
           <svg className="sketch" viewBox="0 0 420 520" preserveAspectRatio="none" aria-hidden="true">
             {/* contour lines, mountains, trees, sea */}
@@ -79,7 +85,7 @@ export default function Journal() {
             return (
               <span key={st.year + st.short}>
                 <button className={`pin ${st.next ? "q" : ""}`} style={{ left: L, top: T }} aria-current={i === idx}
-                  aria-label={`${st.year}: ${st.short}`} onClick={() => show(i)}>
+                  aria-label={`${st.year}: ${st.short}`} onClick={() => show(i, true)}>
                   {st.next ? "?" : i + 1}
                 </button>
                 <span className={`plabel ${st.side === "left" ? "left" : ""}`}
@@ -92,7 +98,7 @@ export default function Journal() {
         </div>
       </div>
 
-      <div className="jpage r" aria-live="polite">
+      <div className="jpage r" aria-live="polite" ref={details}>
         {s.now && (
           <div className="now-stamp">
             <svg width="96" height="96" viewBox="0 0 96 96" filter="url(#ink)" aria-hidden="true">

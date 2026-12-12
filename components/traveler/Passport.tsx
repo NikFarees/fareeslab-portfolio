@@ -373,36 +373,47 @@ export default function Passport({ projects }: { projects: PassportProject[] }) 
     return () => removeEventListener("keydown", onKey);
   }, [next, prev]);
 
-  /* ---- holding a page: on two-page spreads it follows the pointer; on a phone it's a swipe ---- */
+  /* ---- holding a page: it follows the pointer or finger, then finishes the turn or falls back ---- */
   const onPointerDown = (e: React.PointerEvent) => {
     if ((e.target as HTMLElement).closest("a, button") || e.button !== 0) return;
-    const r = bookRef.current!.getBoundingClientRect();
+    held.current = { leaf: -1, dir: 1, x0: e.clientX, y0: e.clientY, t0: performance.now(), angle: 0, active: false };
+  };
+
+  /** Which leaf a drag picks up: on a spread it depends on the half you grab, on a phone on the drag direction. */
+  const pickLeaf = (h: Held, dx: number): boolean => {
     const cur = kRef.current;
-    let leaf = -1;
-    let dir: 1 | -1 = 1;
-    const rightHalf = cur === 0 || e.clientX > r.left + r.width / 2;
-    if (!single && rightHalf && cur < leafCount) leaf = cur;
-    else if (!single && !rightHalf && cur > 0) { leaf = cur - 1; dir = -1; }
-    held.current = { leaf, dir, x0: e.clientX, y0: e.clientY, t0: performance.now(), angle: dir > 0 ? 0 : -180, active: false };
+    if (single) {
+      if (dx < 0 && cur < maxK) { h.leaf = cur; h.dir = 1; }
+      else if (dx > 0 && cur > 0) { h.leaf = cur - 1; h.dir = -1; }
+      else return false;
+    } else {
+      const r = bookRef.current!.getBoundingClientRect();
+      const rightHalf = cur === 0 || h.x0 > r.left + r.width / 2;
+      if (rightHalf && cur < leafCount && dx < 0) { h.leaf = cur; h.dir = 1; }
+      else if (!rightHalf && cur > 0 && dx > 0) { h.leaf = cur - 1; h.dir = -1; }
+      else return false;
+    }
+    h.angle = h.dir > 0 ? 0 : -180;
+    return true;
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
     const h = held.current;
-    if (!h || single || h.leaf < 0) return;
+    if (!h) return;
     const dx = e.clientX - h.x0;
     const dy = e.clientY - h.y0;
     if (!h.active) {
       if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy)) return;
-      if ((h.dir > 0 && dx > 0) || (h.dir < 0 && dx < 0)) return;
+      if (!pickLeaf(h, dx)) { held.current = null; return; }
       h.active = true;
       bookRef.current!.setPointerCapture(e.pointerId);
       const el = leafRefs.current[h.leaf]!;
       el.classList.add("held");
       el.style.zIndex = "100";
     }
-    const pw = bookRef.current!.offsetWidth / 2;
     // A full turn takes about one page width of travel.
-    const turned = Math.min(1, Math.max(0, (Math.abs(dx) / (pw * 1.1)) ));
+    const pw = bookRef.current!.offsetWidth / (single ? 1 : 2);
+    const turned = Math.min(1, Math.max(0, (h.dir > 0 ? -dx : dx) / (pw * (single ? 0.9 : 1.1))));
     h.angle = h.dir > 0 ? -180 * turned : -180 + 180 * turned;
     const el = leafRefs.current[h.leaf]!;
     el.style.transform = `perspective(2600px) rotateY(${h.angle}deg)`;
@@ -412,19 +423,10 @@ export default function Passport({ projects }: { projects: PassportProject[] }) 
   const onPointerUp = (e: React.PointerEvent) => {
     const h = held.current;
     held.current = null;
-    if (!h) return;
-    const dx = e.clientX - h.x0;
-    const dy = e.clientY - h.y0;
-    if (single) {
-      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
-        suppressClick.current = true;
-        dx < 0 ? next() : prev();
-      }
-      return;
-    }
-    if (!h.active) return;
+    if (!h || !h.active) return;
     suppressClick.current = true;
     const el = leafRefs.current[h.leaf]!;
+    const dx = e.clientX - h.x0;
     const speed = Math.abs(dx) / Math.max(1, performance.now() - h.t0); // px per ms
     const progress = h.dir > 0 ? -h.angle / 180 : (h.angle + 180) / 180;
     const commit = progress > 0.4 || (speed > 0.5 && progress > 0.1);
@@ -465,7 +467,10 @@ export default function Passport({ projects }: { projects: PassportProject[] }) 
   const ids = visibleIds(k);
   const names = Array.from(new Set(ids.map((id) => list.find((p) => p.id === id)!.name)));
   const label = k === 0 ? "Front cover" : !single && k === leafCount ? "Back cover" : names.join(" / ");
-  const total = single ? list.length - 1 : leafCount - 1;
+  // The last numbered page (the back cover has no number).
+  const lastNo = pages.length - 2;
+  const shownNos = ids.map((id) => pages.findIndex((p) => p.id === id)).filter((n) => n > 0 && n <= lastNo);
+  const where = shownNos.length > 1 ? `Pages ${shownNos[0]}–${shownNos[1]}` : shownNos.length ? `Page ${shownNos[0]}` : "";
   const last = ids[ids.length - 1] ?? "";
   const tab = /^(inner|data)$/.test(last) ? "data" : /^(client|c\d)/.test(last) ? "clientL" : /^(personal|p\d)/.test(last) ? "personalL" : "";
 
@@ -519,7 +524,7 @@ export default function Passport({ projects }: { projects: PassportProject[] }) 
         <button className="arrow" onClick={prev} disabled={k === 0} aria-label="Previous page">‹</button>
         <p className="pager" aria-live="polite">
           {label}
-          <small>{k === 0 ? "Click or drag the cover to open" : `${single ? "Page" : "Spread"} ${Math.min(k, total)} of ${total}`}</small>
+          <small>{k === 0 ? (single ? "Tap or swipe to open" : "Click or drag the cover to open") : where ? `${where} of ${lastNo}` : "The end"}</small>
         </p>
         <button className="arrow" onClick={next} disabled={k >= maxK} aria-label="Next page">›</button>
       </div>
