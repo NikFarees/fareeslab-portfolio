@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { site, navLinks } from "@/data/site";
 
@@ -41,35 +40,35 @@ export default function Navbar() {
       >
         <div className="wrap flex h-16 items-center">
           {/* Logo */}
-          <Link
+          <a
             href="/#top"
             onClick={close}
             className="flex items-center gap-2.5 text-[20px] font-semibold tracking-tight"
           >
             <span className="h-2.5 w-2.5 rounded-full bg-accent" />
             <span>Farees<span className="text-accent">Lab</span></span>
-          </Link>
+          </a>
 
           {/* Desktop nav */}
           <div className="ml-auto hidden items-center gap-8 lg:flex">
             {navLinks.map((l) => (
-              <Link
+              <a
                 key={l.href}
                 href={`/${l.href}`}
                 className="text-[17px] text-ink-soft transition-colors hover:text-ink"
               >
                 {l.label}
-              </Link>
+              </a>
             ))}
           </div>
 
           {/* Desktop contact button */}
-          <Link
+          <a
             href="/#contact"
             className="ml-8 hidden rounded-[10px] bg-accent px-[15px] py-2 text-[13.5px] font-medium text-white shadow-primary transition-colors hover:bg-accent-dark lg:block"
           >
             Contact
-          </Link>
+          </a>
 
           {/* Mobile hamburger */}
           <button
@@ -123,25 +122,25 @@ export default function Navbar() {
             >
               <div className="flex flex-col gap-1">
                 {navLinks.map((l) => (
-                  <Link
+                  <a
                     key={l.href}
                     href={`/${l.href}`}
                     onClick={close}
                     className="rounded-lg px-3 py-3 text-[16px] font-medium text-ink-soft transition-colors hover:bg-accent-wash hover:text-ink"
                   >
                     {l.label}
-                  </Link>
+                  </a>
                 ))}
               </div>
 
               <div className="mt-4 border-t border-line pt-4">
-                <Link
+                <a
                   href="/#contact"
                   onClick={close}
                   className="block w-full rounded-[10px] bg-accent px-[15px] py-3 text-center text-[14px] font-medium text-white shadow-primary transition-colors hover:bg-accent-dark"
                 >
                   Contact
-                </Link>
+                </a>
               </div>
             </motion.div>
           </>

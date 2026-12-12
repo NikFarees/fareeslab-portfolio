@@ -1,35 +1,31 @@
 import type { Metadata } from "next";
 import { GeistMono } from "geist/font/mono";
-import { DM_Sans, Fraunces } from "next/font/google";
+import { Gloock, Hanken_Grotesk, IBM_Plex_Mono, Kalam, Special_Elite } from "next/font/google";
 import { site } from "@/data/site";
-import "./globals.css";
 
-const dmSans = DM_Sans({
-  subsets: ["latin"],
-  variable: "--font-dm-sans",
-  display: "swap",
-});
+// Display serif, body sans, handwriting, typewriter, and a mono face for the passport's code line.
+const gloock = Gloock({ subsets: ["latin"], weight: "400", variable: "--font-gloock", display: "swap" });
+const hanken = Hanken_Grotesk({ subsets: ["latin"], weight: ["400", "500", "600", "800"], style: ["normal", "italic"], variable: "--font-hanken", display: "swap" });
+const kalam = Kalam({ subsets: ["latin"], weight: ["400", "700"], variable: "--font-kalam", display: "swap" });
+const elite = Special_Elite({ subsets: ["latin"], weight: "400", variable: "--font-elite", display: "swap" });
+const plex = IBM_Plex_Mono({ subsets: ["latin"], weight: "500", variable: "--font-plex", display: "swap" });
 
-const fraunces = Fraunces({
-  subsets: ["latin"],
-  variable: "--font-fraunces",
-  display: "swap",
-});
+const description =
+  "Software engineer in Kuala Lumpur. Fifteen projects in a passport, awards in a scrapbook and my career in a field journal.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title: {
-    default: `${site.name} — ${site.role}`,
+    default: `${site.name}, software engineer`,
     template: `%s — ${site.name}`,
   },
-  description: site.heroCopy,
+  description,
   keywords: [
     "Nik Farees",
     "Software Engineer",
     "Laravel",
     "Next.js",
     "Docker",
-    "Backend Developer",
     "Laravel Developer Malaysia",
     "AI Agents",
     "MCP",
@@ -40,29 +36,25 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     url: site.url,
-    title: `${site.name} — ${site.role}`,
-    description: site.heroCopy,
+    title: `${site.name}, software engineer`,
+    description,
     siteName: site.name,
   },
   twitter: {
     card: "summary_large_image",
-    title: `${site.name} — ${site.role}`,
-    description: site.heroCopy,
+    title: `${site.name}, software engineer`,
+    description,
   },
   robots: { index: true, follow: true },
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
       lang="en"
-      className={`${dmSans.variable} ${fraunces.variable} ${GeistMono.variable}`}
+      className={`${gloock.variable} ${hanken.variable} ${kalam.variable} ${elite.variable} ${plex.variable} ${GeistMono.variable}`}
     >
-      <body className="font-sans">{children}</body>
+      <body>{children}</body>
     </html>
   );
 }
