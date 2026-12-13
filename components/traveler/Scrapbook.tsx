@@ -26,11 +26,22 @@ export default function Scrapbook() {
     <>
     <p className="swipe-hint hand">Swipe through the scrapbook →</p>
     <ScrapBoard>
-      <figure className="scrap polaroid hand" style={at(0, 10, -4)}>
+      <figure className="scrap polaroid featured hand" style={at(0, 10, -4)}>
         <span className="tape" />
+        <svg className="award-rosette" viewBox="0 0 120 170" aria-hidden="true">
+          <path d="M42 88 L24 166 L42 152 L54 168 L60 96 Z" fill="#7E1F33" />
+          <path d="M78 88 L96 166 L78 152 L66 168 L60 96 Z" fill="#561020" />
+          {Array.from({ length: 18 }, (_, i) => (
+            <ellipse key={i} cx="60" cy="20" rx="9" ry="18" fill={i % 2 ? "#C79A3E" : "#E2BE6A"} transform={`rotate(${i * 20} 60 60)`} />
+          ))}
+          <circle cx="60" cy="60" r="36" fill="#F0D592" stroke="#A97E2C" strokeWidth="2" />
+          <circle cx="60" cy="60" r="29" fill="none" stroke="#A97E2C" strokeWidth="1" />
+          <text x="60" y="62" textAnchor="middle" fontSize="26" fill="#561020">2nd</text>
+          <text x="60" y="78" textAnchor="middle" fontSize="9.5" fill="#561020">NATIONAL</text>
+        </svg>
         <Image src="/image/projects/cikgu-offline/cikgu-offline-1.png" alt="Cikgu Offline marking a maths answer" width={600} height={450} sizes="330px" />
         <p>
-          2nd place, Agentic AI Challenge 2026
+          <strong>2nd place, Agentic AI Challenge 2026</strong>
           <small>Festival Idea Putrajaya, Ministry of Higher Education. My solo entry, Cikgu Offline.</small>
         </p>
       </figure>

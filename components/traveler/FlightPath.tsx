@@ -6,7 +6,7 @@ const STOPS = ["top", "work", "achievements", "journey", "contact"];
 
 /**
  * A dotted flight route down the left edge, through every section, with a plane that
- * follows the scroll. The plane eases toward the scroll position instead of snapping to it.
+ * stays at the middle of the screen as you scroll, easing toward its spot instead of snapping.
  * Wide screens only (there's no room beside the content otherwise).
  */
 export default function FlightPath() {
@@ -46,7 +46,17 @@ export default function FlightPath() {
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let shown = -1;
     let frame = 0;
-    const target = () => Math.min(1, Math.max(0, scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight)));
+    // The plane sits where the route crosses the middle of the screen, so it stays in view
+    // all the way down. The route only goes downward, so a binary search on length finds it.
+    const target = () => {
+      const y = scrollY + innerHeight / 2;
+      let lo = 0, hi = total;
+      for (let i = 0; i < 22; i++) {
+        const mid = (lo + hi) / 2;
+        if (path.getPointAtLength(mid).y < y) lo = mid; else hi = mid;
+      }
+      return lo / total;
+    };
     const draw = (p: number) => {
       const len = total * p;
       done.current!.style.strokeDashoffset = String(total - len);

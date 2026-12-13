@@ -54,7 +54,8 @@ export default function Home() {
               <h1>Nik Farees</h1>
               <p className="lede">
                 A software engineer in Kuala Lumpur. I&apos;ve shipped six business systems and one award-winning offline AI
-                tutor. This page is my travel record: projects in a passport, awards in a scrapbook and my career in a field
+                tutor. The latest, a school-supplies marketplace, took <b>over RM 1 million in sales</b> in its first five weeks.
+                This page is my travel record: projects in a passport, awards in a scrapbook and my career in a field
                 journal.
               </p>
               <div className="acts">

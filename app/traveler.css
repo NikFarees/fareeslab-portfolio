@@ -516,3 +516,11 @@ footer { text-align: center; color: var(--soft); font-size: 14px; padding: 20px 
 .presults p { font-size: 12.5px; line-height: 1.25; color: var(--soft); }
 .presults b { display: block; font-family: var(--font-gloock), Georgia, serif; font-weight: 400; font-size: 24px; line-height: 1.05; color: var(--wine); }
 .presults small { grid-column: 1 / -1; font-size: 11.5px; color: var(--soft); font-style: italic; }
+
+/* The national award is the headline of the scrapbook */
+.polaroid.featured { z-index: 5; box-shadow: 0 0 0 3px #E2BE6A, 0 22px 34px -14px rgba(40,20,10,.6); }
+.polaroid.featured strong { display: block; font-weight: 700; font-size: 23px; line-height: 1.15; color: var(--oxblood); }
+.award-rosette { position: absolute; width: 96px; right: -34px; top: -40px; transform: rotate(10deg); filter: drop-shadow(0 6px 8px rgba(40,20,10,.35)); pointer-events: none; }
+.award-rosette text { font-family: var(--font-gloock), Georgia, serif; }
+.hero .lede b { font-weight: 600; color: var(--wine); }
+@media (max-width: 980px) { .award-rosette { width: 78px; right: -10px; top: -34px; } }
