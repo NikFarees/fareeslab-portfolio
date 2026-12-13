@@ -38,6 +38,7 @@ export default function Journal() {
   const [changes, setChanges] = useState(0);
   const [today, setToday] = useState<Date | null>(null);
   const stripRef = useRef<HTMLDivElement>(null);
+  const bookRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setToday(new Date());
@@ -50,6 +51,13 @@ export default function Journal() {
     if (n === idx) return;
     setIdx(n);
     setChanges((c) => c + 1);
+    // Phone: the header is pinned, so if the reader is partway down a long entry,
+    // bring the top of the new entry back up under it.
+    const book = bookRef.current;
+    if (book && matchMedia("(max-width: 980px)").matches && book.getBoundingClientRect().top < 0) {
+      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      scrollTo({ top: scrollY + book.getBoundingClientRect().top, behavior: reduce ? "auto" : "smooth" });
+    }
   };
 
   // Phone: keep the chosen stop centred in the strip, without scrolling the page itself.
@@ -66,9 +74,9 @@ export default function Journal() {
   const dur = today ? duration(s, today) : "";
 
   return (
-    <div className="journal">
+    <div className="journal" ref={bookRef}>
       <div className="jpage l">
-        <p className="jtitle">The route so far</p>
+        <p className="jtitle">The route so far <span className="jcount">Stop {idx + 1} of {STOPS.length}</span></p>
         <p className="map-hint">Six stops, oldest at the bottom. Pick one to read it.</p>
         {/* Phone: the map becomes a strip of stops you swipe through. */}
         <div className="stop-strip" ref={stripRef}>
