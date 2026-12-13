@@ -163,7 +163,7 @@ html[data-app] .scrap-section .star { width: 52px !important; }
 .ma-drawer.open { pointer-events: auto; }
 .ma-scrim { position: absolute; inset: 0; background: rgba(30, 8, 12, .45); opacity: 0; transition: opacity .3s; }
 .ma-drawer.open .ma-scrim { opacity: 1; }
-.ma-sheet { position: absolute; left: 0; right: 0; bottom: 0; height: 93svh; display: flex; flex-direction: column;
+.ma-sheet { position: absolute; left: 0; right: 0; bottom: 0; height: 60svh; display: flex; flex-direction: column;
   background: var(--paper); border-radius: 22px 22px 0 0; box-shadow: 0 -12px 30px -12px rgba(40, 8, 14, .5);
   transform: translateY(102%); transition: transform .42s cubic-bezier(.3, .9, .3, 1); }
 .ma-drawer.open .ma-sheet { transform: none; }
