@@ -10,6 +10,7 @@ import Image from "next/image";
 import AppTabBar from "@/components/traveler/app/AppTabBar";
 import CaseDrawer, { type DrawerProject } from "@/components/traveler/app/CaseDrawer";
 import PassportDeck from "@/components/traveler/app/PassportDeck";
+import AppPostcard from "@/components/traveler/app/AppPostcard";
 import { APP_BOOT_SCRIPT } from "@/components/traveler/app/tabs";
 import { projects } from "@/data/projects";
 import { site } from "@/data/site";
@@ -54,6 +55,7 @@ const drawerProjects: DrawerProject[] = projects.map((p) => {
 
 const latest = projects[0];
 const latestImage = resolveProjectImages(latest.slug)?.main;
+const minis = passportProjects.slice(1, 7);
 
 export default function Home() {
   const { contact, documents } = site;
@@ -95,22 +97,57 @@ export default function Home() {
             <BoardingPass stubs={[documents.resume, documents.cv]} />
           </section>
 
-          {/* Phone only: headline numbers and the latest launch under the boarding pass. */}
-          <section className="ma-home" data-panel="home" aria-label="Highlights">
+          {/* Phone only: the Home screen of the app layout. */}
+          <section className="ma-home" data-panel="home" aria-label="Home">
+            <div className="ma-appbar">
+              <p className="ma-who">Nik Farees<small>Software engineer, Kuala Lumpur</small></p>
+              <span className="ma-avatar" aria-hidden="true">NF</span>
+            </div>
+            <div className="ma-pass">
+              <div className="ma-pass-main">
+                <div className="ma-band"><b>Boarding pass</b><span>Kuala Lumpur</span></div>
+                <div className="ma-route">
+                  <div><p className="ma-code">IDEA</p><small>Your problem</small></div>
+                  <span className="ma-ln" aria-hidden="true" />
+                  <div style={{ textAlign: "right" }}><p className="ma-code">LIVE</p><small>A working system</small></div>
+                </div>
+                <div className="ma-cells">
+                  <div><p>Passenger</p><b>Nik Farees</b></div>
+                  <div><p>Gate</p><b>KL or remote</b></div>
+                  <div><p>Class</p><b>Software engineer</b></div>
+                  <div><p>Luggage</p><b>Laravel, Python, Next.js</b></div>
+                </div>
+              </div>
+              <div className="ma-stubs">
+                {[documents.resume, documents.cv].map((d, i) => (
+                  <a key={d.href} href={d.href} download aria-label={`Download my ${d.label.toLowerCase()} (PDF, ${d.note})`}>
+                    <small>Stub {i + 1}</small><b>{d.label}</b><u>Download</u>
+                  </a>
+                ))}
+              </div>
+            </div>
             <div className="ma-stats">
-              <div><b>RM 1M+</b><span>sales in 5 weeks on my latest launch</span></div>
+              <div><b>RM 1M+</b><span>sales on my latest launch, in 5 weeks</span></div>
               <div><b>{passportProjects.length}</b><span>projects in the passport</span></div>
               <div><b>2nd</b><span>national agentic AI challenge</span></div>
             </div>
-            <div className="ma-sect"><h2>Latest launch</h2><a href="#work">All work</a></div>
+            <div className="ma-sect"><h2>Latest launch</h2><button type="button" data-case={latest.slug}>Open</button></div>
             <button type="button" className="ma-launch" data-case={latest.slug}>
               {latestImage && <Image src={latestImage} alt="" width={800} height={500} sizes="92vw" />}
               <span className="ma-launch-body">
                 <strong>{latest.title}</strong>
-                <span>{latest.results ? `Launched 9 Nov 2026. ${latest.results.figures[1]?.value} ${latest.results.figures[1]?.label}, ${latest.results.figures[0]?.value} ${latest.results.figures[0]?.label}.` : latest.description}</span>
-                <span className="ma-more">Read the case study</span>
+                <span>Launched 9 Nov 2026. 16,000+ parents registered and RM 1M+ in sales in five weeks.</span>
               </span>
             </button>
+            <div className="ma-sect"><h2>From the passport</h2><a href="#work">See all {passportProjects.length}</a></div>
+            <div className="ma-hscroll">
+              {minis.map((p) => (
+                <button key={p.slug} type="button" className="ma-mini" data-case={p.slug}>
+                  {p.image ? <Image src={p.image} alt="" width={400} height={300} sizes="150px" /> : <span className="ma-noimg">NF</span>}
+                  <span className="ma-mini-t">{p.title}<small>{p.subtitle || (p.client ? "Client project" : "Personal project")}</small></span>
+                </button>
+              ))}
+            </div>
           </section>
         </div>
 
@@ -163,6 +200,8 @@ export default function Home() {
             <p>Hiring, or have a project in mind? Write to me. I usually reply within a day.</p>
           </div>
           <Postcard email={contact.email} linkedin={contact.linkedin} linkedinLabel={contact.linkedinLabel}
+            github={contact.github} githubLabel={contact.githubLabel} />
+          <AppPostcard email={contact.email} linkedin={contact.linkedin} linkedinLabel={contact.linkedinLabel}
             github={contact.github} githubLabel={contact.githubLabel} />
         </div>
       </section>
