@@ -261,18 +261,17 @@ export const projects: Project[] = [
     title: "FareesLab",
     subtitle: "Developer Portfolio",
     description:
-      "A developer portfolio with an interactive in-browser terminal. Visitors can navigate a simulated filesystem and run commands to find their way around the site.",
+      "This site: a portfolio laid out as a traveller's record, with projects in a passport you can flip, awards in a scrapbook and my career in a field journal.",
     overview:
-      "A personal portfolio built to be more than a static resume. The centrepiece is an in-browser terminal with a simulated filesystem, so visitors can navigate directories and run commands to discover content through a CLI instead of just scrolling. Around it sits a minimal typographic design with Framer Motion scroll animations, a sound-wired keyboard, and a statically generated project detail system. The whole thing runs from a self-hosted Docker container behind Cloudflare.",
-    role: "Full-Stack Developer",
+      "My portfolio, designed as a traveller's record instead of a list of cards. It opens on a boarding pass whose stubs download my resume and CV. My projects sit in a passport you turn page by page, by clicking, dragging the corner or swiping on a phone. Awards are cards in a scrapbook you can pick up and move, and my experience is a field journal with a hand-drawn route map. A dotted flight path runs down the page with a plane that follows the scroll. It is built with Next.js and deployed from GitHub on every merge.",
+    role: "Designer and Developer",
     contribution: [
-      "Built an interactive browser terminal with a simulated filesystem, a command parser, and a navigable directory tree.",
-      "Designed and built the UI: typographic hierarchy, Framer Motion reveal animations, and a layout that works from mobile up to desktop.",
-      "Wired custom audio: synthesised key-click sounds on terminal input and a quack on the Linux Tux easter egg.",
-      "Set up a data-driven project system where adding one entry to a single file generates both the homepage card and a static detail page.",
-      "Built a self-hosted CI/CD pipeline: GitHub Actions builds a Docker image, pushes it to GHCR, then SSHes into a VPS to restart the container. Nginx and a Cloudflare Origin Certificate handle TLS.",
+      "Built a flip-book passport with 36 pages that turns by click, drag or swipe, where the page follows the pointer and falls back if let go early.",
+      "Designed the look from scratch: boarding pass, passport security print, scrapbook, field journal and postcard, with a separate layout for phones.",
+      "Made the scrapbook cards draggable and the journal a clickable route map, with a pinned header and a swipeable strip on phones.",
+      "Kept all content in data files, so adding a project creates its passport spread, contents entry and case-study page.",
     ],
-    stack: ["Next.js", "TypeScript", "Tailwind CSS", "Framer Motion", "Docker"],
+    stack: ["Next.js", "TypeScript", "React", "CSS", "Vercel"],
     visibility: "Public",
     links: {
       github: "https://github.com/NikFarees/fareeslab-portfolio",

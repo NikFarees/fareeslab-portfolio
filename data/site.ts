@@ -22,7 +22,7 @@ export const site = {
   ],
 
   about:
-    "I'm a software engineer at a project-based software house in Kuala Lumpur. I've built and launched six business systems, alone or as lead developer: marketplaces, loyalty platforms, messaging portals and field-service tools. I handle the payment, courier, WhatsApp, SMS and accounting integrations, run the servers and deploys, and look after 30+ client WordPress sites. Lately I connect these systems to AI chat through MCP, so staff and customers can ask questions about their own data. In November 2026 my offline AI tutor took 2nd place in a national agentic AI challenge.",
+    "I'm a software engineer at a project-based software house in Kuala Lumpur. I've built and launched six business systems, alone or as lead developer: marketplaces, loyalty platforms, messaging portals and field-service tools. The latest, a school-supplies marketplace, took over RM 1 million in sales from 6,400+ parents in its first five weeks after launch. I handle the payment, courier, WhatsApp, SMS and accounting integrations, run the servers and deploys, and look after 30+ client WordPress sites. Lately I connect these systems to AI chat through MCP, so staff and customers can ask questions about their own data. In November 2026 my offline AI tutor took 2nd place in a national agentic AI challenge.",
 
   aboutLead:
     "I build the systems a business runs on, then keep them running after launch.",
