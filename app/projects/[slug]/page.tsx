@@ -139,6 +139,23 @@ export default function ProjectDetail({
         {/* Body */}
         <div className="mt-12 grid min-w-0 items-start gap-10 lg:grid-cols-[minmax(0,1fr)_300px]">
           <Reveal className="flex min-w-0 flex-col gap-8">
+            {project.results && (
+              <section>
+                <h2 className="mb-3.5 text-[23px] font-semibold tracking-[-0.01em]">
+                  Results
+                </h2>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  {project.results.figures.map((f) => (
+                    <div key={f.label} className="rounded-[14px] border border-line bg-surface px-5 py-4">
+                      <p className="font-display text-[34px] leading-none text-accent">{f.value}</p>
+                      <p className="mt-2 text-[15px] text-ink-soft">{f.label}</p>
+                    </div>
+                  ))}
+                </div>
+                <p className="mt-3 text-[14px] text-ink-soft">{project.results.note}.</p>
+              </section>
+            )}
+
             <section>
               <h2 className="mb-3.5 text-[23px] font-semibold tracking-[-0.01em]">
                 Overview

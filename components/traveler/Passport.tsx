@@ -14,6 +14,7 @@ export type PassportProject = {
   description: string;
   role: string;
   contribution: string[];
+  results?: { note: string; figures: { value: string; label: string }[] };
   stack: string[];
   image: string | null;
   links: { github?: string; live?: string };
@@ -205,6 +206,14 @@ function buildPages(projects: PassportProject[]): Page[] {
             <h3 className="h3">{p.title}</h3>
             {p.subtitle && <p className="psub">{p.subtitle}</p>}
             <p className="pdesc">{p.description}</p>
+            {p.results && (
+              <div className="presults" aria-label={p.results.note}>
+                {p.results.figures.map((f) => (
+                  <p key={f.label}><b>{f.value}</b>{f.label}</p>
+                ))}
+                <small>{p.results.note}</small>
+              </div>
+            )}
             <p className="plabel2">Apa saya buat / What I did</p>
             <ul className="pdid">{p.contribution.map((c) => <li key={c}>{c}</li>)}</ul>
             <Stamp uid={`st-${p.slug}`} landed={landed} className="pjstamp" shape="circle" top={p.stamp[0]} mid={p.stamp[1]} bot={p.stamp[2]}

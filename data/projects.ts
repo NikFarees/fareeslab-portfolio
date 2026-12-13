@@ -20,6 +20,8 @@ export type Project = {
   images?: { main: string; gallery?: string[] };
   // For private work with no screenshots: the main steps of the system, drawn as a flow on the card.
   flow?: string[];
+  // Results after launch, shown as big figures on the passport page and the case study.
+  results?: { note: string; figures: { value: string; label: string }[] };
   // Only set links for public projects. Private projects omit them entirely.
   links?: { github?: string; live?: string };
 };
@@ -32,9 +34,18 @@ export const projects: Project[] = [
     description:
       "A multi-vendor marketplace where parents buy their child's booklist from the school's vendor, with FPX payments, courier delivery and vendor payouts.",
     overview:
-      "A marketplace that connects school-supply vendors, schools and parents. A school publishes its booklist for each class, parents buy the whole list in a few taps, and the vendor packs and ships it. Payments go through FPX, deliveries are booked with couriers, and vendors are paid out after commission and gateway fees. I built it as the sole developer, from the database design to the go-live, including moving parents over from the old WordPress shop without asking anyone to reset a password.",
+      "A marketplace that connects school-supply vendors, schools and parents. A school publishes its booklist for each class, parents buy the whole list in a few taps, and the vendor packs and ships it. Payments go through FPX, deliveries are booked with couriers, and vendors are paid out after commission and gateway fees. I built it as the sole developer, from the database design to the go-live, including moving parents over from the old WordPress shop without asking anyone to reset a password. It went live on 9 November 2026: in its first five weeks, 16,000+ parents registered and 6,400+ of them paid for 7,100+ orders, over RM 1 million in sales and 212,000+ items.",
     role: "Sole Developer",
+    results: {
+      note: "In the first five weeks after launch on 9 November 2026",
+      figures: [
+        { value: "RM 1M+", label: "in paid sales" },
+        { value: "16,000+", label: "parents registered" },
+        { value: "6,400+", label: "parents paid for orders" },
+      ],
+    },
     contribution: [
+      "Launched it on 9 November 2026. In five weeks it took 7,100+ paid orders, over RM 1 million, from parents at 99 schools.",
       "Built the finance reports and vendor payouts on SQL views that split commission, gateway fees and refunds. Building them caught a one-sen rounding error in the old numbers.",
       "Used row locks so stock stays correct when many parents order the same item at once, and fixed duplicate delivery orders.",
       "Added booklist import from a school's own PDF or Excel file, so staff no longer retype lists by hand.",
