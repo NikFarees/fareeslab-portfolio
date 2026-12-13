@@ -50,7 +50,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html
+    <html suppressHydrationWarning
       lang="en"
       className={`${gloock.variable} ${hanken.variable} ${kalam.variable} ${elite.variable} ${plex.variable} ${GeistMono.variable}`}
     >

@@ -1,13 +1,19 @@
 import "./traveler.css";
+import "./phone-app.css";
 import InkDefs from "@/components/traveler/InkDefs";
 import FlightPath from "@/components/traveler/FlightPath";
 import Passport, { type PassportProject } from "@/components/traveler/Passport";
 import Scrapbook from "@/components/traveler/Scrapbook";
 import Journal from "@/components/traveler/Journal";
 import Postcard from "@/components/traveler/Postcard";
+import Image from "next/image";
+import AppTabBar from "@/components/traveler/app/AppTabBar";
+import CaseDrawer, { type DrawerProject } from "@/components/traveler/app/CaseDrawer";
+import PassportDeck from "@/components/traveler/app/PassportDeck";
+import { APP_BOOT_SCRIPT } from "@/components/traveler/app/tabs";
 import { projects } from "@/data/projects";
 import { site } from "@/data/site";
-import { projectStamps } from "@/data/traveler";
+import { noScreenshot, projectStamps } from "@/data/traveler";
 import { resolveProjectImages } from "@/lib/project-images";
 
 const passportProjects: PassportProject[] = projects.map((p) => ({
@@ -27,10 +33,33 @@ const passportProjects: PassportProject[] = projects.map((p) => ({
 
 const clientCount = passportProjects.filter((p) => p.client).length;
 
+// The phone layout's case-study drawer gets the full write-up and every screenshot.
+const drawerProjects: DrawerProject[] = projects.map((p) => {
+  const imgs = resolveProjectImages(p.slug);
+  return {
+    slug: p.slug,
+    client: p.category === "Client Project",
+    title: p.title,
+    subtitle: p.subtitle,
+    overview: p.overview,
+    role: p.role,
+    contribution: p.contribution,
+    results: p.results,
+    stack: p.stack,
+    images: imgs ? [imgs.main, ...imgs.gallery] : [],
+    flow: noScreenshot[p.slug],
+    links: p.links ?? {},
+  };
+});
+
+const latest = projects[0];
+const latestImage = resolveProjectImages(latest.slug)?.main;
+
 export default function Home() {
   const { contact, documents } = site;
   return (
     <>
+      <script dangerouslySetInnerHTML={{ __html: APP_BOOT_SCRIPT }} />
       <InkDefs />
       <FlightPath />
 
@@ -48,7 +77,7 @@ export default function Home() {
 
       <main>
         <div className="wrap">
-          <section className="hero" id="top">
+          <section className="hero" id="top" data-panel="home">
             <div>
               <span className="scribble">Hi, I&apos;m</span>
               <h1>Nik Farees</h1>
@@ -65,9 +94,27 @@ export default function Home() {
             </div>
             <BoardingPass stubs={[documents.resume, documents.cv]} />
           </section>
+
+          {/* Phone only: headline numbers and the latest launch under the boarding pass. */}
+          <section className="ma-home" data-panel="home" aria-label="Highlights">
+            <div className="ma-stats">
+              <div><b>RM 1M+</b><span>sales in 5 weeks on my latest launch</span></div>
+              <div><b>{passportProjects.length}</b><span>projects in the passport</span></div>
+              <div><b>2nd</b><span>national agentic AI challenge</span></div>
+            </div>
+            <div className="ma-sect"><h2>Latest launch</h2><a href="#work">All work</a></div>
+            <button type="button" className="ma-launch" data-case={latest.slug}>
+              {latestImage && <Image src={latestImage} alt="" width={800} height={500} sizes="92vw" />}
+              <span className="ma-launch-body">
+                <strong>{latest.title}</strong>
+                <span>{latest.results ? `Launched 9 Nov 2026. ${latest.results.figures[1]?.value} ${latest.results.figures[1]?.label}, ${latest.results.figures[0]?.value} ${latest.results.figures[0]?.label}.` : latest.description}</span>
+                <span className="ma-more">Read the case study</span>
+              </span>
+            </button>
+          </section>
         </div>
 
-      <section className="block" id="work">
+      <section className="block" id="work" data-panel="work">
         <div className="wrap head">
           <h2>Work</h2>
           <p>
@@ -75,12 +122,14 @@ export default function Home() {
             {passportProjects.length - clientCount} of my own.{" "}
             <span className="hint-wide">Click or drag a page to turn it, or use the arrow keys.</span>
             <span className="hint-touch">Swipe or tap a page to turn it.</span>
+            <span className="hint-app">Swipe to turn the pages, tap one to open its case study.</span>
           </p>
         </div>
-        <Passport projects={passportProjects} />
+        <div className="desk-passport"><Passport projects={passportProjects} /></div>
+        <PassportDeck projects={passportProjects} />
       </section>
 
-      <section className="block scrap-section" id="achievements">
+      <section className="block scrap-section" id="achievements" data-panel="awards">
         <div className="wrap">
           <div className="head">
             <h2>Achievements</h2>
@@ -93,7 +142,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="block on-dark" id="journey">
+      <section className="block on-dark" id="journey" data-panel="journey">
         <div className="wrap">
           <div className="head">
             <h2>Experience</h2>
@@ -107,7 +156,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="block" id="contact">
+      <section className="block" id="contact" data-panel="contact">
         <div className="wrap">
           <div className="head">
             <h2>Contact</h2>
@@ -119,7 +168,10 @@ export default function Home() {
       </section>
       </main>
 
-      <footer>Nik Farees, 2026. Built with Next.js, hosted with Docker.</footer>
+      <footer data-panel="contact">Nik Farees, 2026. Built with Next.js, hosted with Docker.</footer>
+
+      <AppTabBar />
+      <CaseDrawer projects={drawerProjects} />
     </>
   );
 }

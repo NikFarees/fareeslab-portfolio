@@ -88,7 +88,7 @@ export default function Scrapbook() {
         <Note>Taekwondo black belt, Silat red belt, and Best Student on a Silat coaching course.</Note>
       </Card>
 
-      <div className="scrap" style={at(20, 470, -1.5)}>
+      <div className="scrap tickets-scrap" style={at(20, 470, -1.5)}>
         <p className="tickets-title hand">Certificates collected</p>
         <div className="tickets">
           {certificateTickets.map(([issuer, name], i) => (
