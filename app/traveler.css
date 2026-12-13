@@ -510,3 +510,9 @@ footer { text-align: center; color: var(--soft); font-size: 14px; padding: 20px 
   .stop-chip[aria-current="true"] { background: var(--gold); color: var(--leather); border-color: var(--gold); }
   .stop-chip[aria-current="true"] small { color: var(--oxblood); }
 }
+
+/* Results after launch, on a project's passport page */
+.presults { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 12px; margin-top: 12px; padding: 10px 0 8px; border-top: 1px solid rgba(126,31,51,.3); border-bottom: 1px solid rgba(126,31,51,.3); }
+.presults p { font-size: 12.5px; line-height: 1.25; color: var(--soft); }
+.presults b { display: block; font-family: var(--font-gloock), Georgia, serif; font-weight: 400; font-size: 24px; line-height: 1.05; color: var(--wine); }
+.presults small { grid-column: 1 / -1; font-size: 11.5px; color: var(--soft); font-style: italic; }

@@ -18,6 +18,7 @@ const passportProjects: PassportProject[] = projects.map((p) => ({
   description: p.description,
   role: p.role,
   contribution: p.contribution,
+  results: p.results,
   stack: p.stack,
   image: resolveProjectImages(p.slug)?.main ?? null,
   links: p.links ?? {},

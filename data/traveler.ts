@@ -5,7 +5,7 @@
 
 /** Rubber stamp on a project's right-hand passport page: [top arc, middle, bottom arc]. */
 export const projectStamps: Record<string, [string, string, string]> = {
-  "school-supplies-marketplace": ["SHIPPED", "146→27", "DB QUERIES"],
+  "school-supplies-marketplace": ["IN 5 WEEKS", "RM 1M+", "IN SALES"],
   "ai-chat-mcp": ["EVERY TOOL", "READ", "ONLY"],
   "whatsapp-business-portal": ["PER NUMBER", "20/S", "MESSAGES"],
   "workshop-loyalty-platform": ["LOYALTY", "5", "ROLE PANELS"],
@@ -108,13 +108,14 @@ export const journeyStops: JourneyStop[] = [
     x: 300, y: 125, side: "left", year: "Mar 2026", short: "Software engineer", kind: "FULL-TIME", from: "Mar 2026", to: "now",
     role: "Software Engineer", org: "Latitude Innovation Sdn. Bhd., Kuala Lumpur",
     did: [
-      "Built a school-supplies marketplace, a workshop loyalty platform and a WhatsApp Business portal, from database to launch.",
+      "Launched a school-supplies marketplace: RM 1M+ in sales and 16,000+ parents registered in its first five weeks.",
+      "Built a workshop loyalty platform and a WhatsApp Business portal, from database to launch.",
       "Connect live systems to the in-house AI chat through MCP, and built a WordPress plugin for it.",
       "Look after 30+ client WordPress sites, and set up Docker and GitHub Actions deploys for 5 systems.",
       "Cut a page from 146 to 27 database queries and a query from 10s to 0.3s.",
       "Lead the client-support portal with 4 other developers.",
     ],
-    note: ["10s → 0.3s", "a slow purchase-order query, fixed"], ink: "s-rose", now: true,
+    note: ["RM 1M+", "in sales in 5 weeks on my marketplace"], ink: "s-rose", now: true,
   },
   {
     x: 370, y: 40, side: "left", year: "Next", short: "Your team?", kind: "NEXT STOP", from: "", to: "",
