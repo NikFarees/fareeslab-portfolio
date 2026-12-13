@@ -85,6 +85,10 @@ html[data-app] .ma-tabbar {
 .ma-mini { position: relative; }
 .ma-mini::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1.5px rgba(126, 31, 51, .2); pointer-events: none; }
 .ma-mini img, .ma-noimg { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; object-position: top left; display: block; }
+/* The screenshot sits inside the card, with a paper margin and its own rounded corners. */
+.ma-mini { padding: 6px 6px 0; display: flex; flex-direction: column; justify-content: flex-start; }
+.ma-mini img, .ma-mini .ma-noimg { border-radius: 9px; box-shadow: 0 0 0 1px rgba(42, 14, 21, .08); }
+.ma-mini .ma-mini-t { padding: 8px 6px 10px; }
 .ma-noimg { display: grid; place-items: center; background: var(--wine); color: var(--gold); font-family: var(--font-gloock), Georgia, serif; font-size: 26px; }
 .ma-mini-t { display: block; padding: 8px 10px 10px; font-weight: 600; font-size: 13.5px; line-height: 1.2; }
 .ma-mini-t small { display: block; font-weight: 400; color: var(--soft); font-size: 12px; margin-top: 3px; }
