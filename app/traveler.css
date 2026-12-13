@@ -524,3 +524,9 @@ footer { text-align: center; color: var(--soft); font-size: 14px; padding: 20px 
 .award-rosette text { font-family: var(--font-gloock), Georgia, serif; }
 .hero .lede b { font-weight: 600; color: var(--wine); }
 @media (max-width: 980px) { .award-rosette { width: 78px; right: -10px; top: -34px; } }
+
+/* Phone: the postmark sits higher, clear of the email line */
+@media (max-width: 980px) {
+  .postmark { top: 22px; }
+  .lines { margin-top: 132px; }
+}
