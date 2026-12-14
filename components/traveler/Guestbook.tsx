@@ -21,6 +21,13 @@ const subs = new Set<() => void>();
 const set = (s: Partial<State>) => { state = { ...state, ...s }; subs.forEach((f) => f()); };
 const subscribe = (f: () => void) => { subs.add(f); return () => subs.delete(f); };
 let loading = false;
+let busy = false; // one stamp or undo request at a time, so a double tap can't send two
+let msgTimer: ReturnType<typeof setTimeout> | undefined;
+const say = (msg: string) => {
+  clearTimeout(msgTimer);
+  set({ msg });
+  if (msg) msgTimer = setTimeout(() => set({ msg: "" }), 5000);
+};
 
 const today = () => new Date().toISOString().slice(0, 10);
 const KEY = "gb:stamp";
@@ -50,7 +57,7 @@ async function goTo(page: number) {
     if (!r.ok) throw new Error();
     set({ data: await r.json() });
   } catch {
-    set({ msg: "Couldn't turn the page. Try again." });
+    say("Couldn't turn the page. Try again.");
   }
 }
 
@@ -65,9 +72,15 @@ const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
 /** Press a stamp onto the page at x/y (percent of the stamp area). No position means a random spot. */
 async function place(kind: StampKind, x = rand(10, 90), y = rand(14, 86)) {
-  if (!state.data || state.mine) return;
-  if (state.data.page !== state.data.pages) await goTo(state.data.pages);
+  if (!state.data || state.mine || busy) return;
+  busy = true;
+  try { await placeNow(kind, x, y); } finally { busy = false; }
+}
+
+async function placeNow(kind: StampKind, x: number, y: number) {
+  if (state.data && state.data.page !== state.data.pages) await goTo(state.data.pages);
   const d = state.data;
+  if (!d) return;
   const rot = Math.round(rand(-16, 16));
   const temp = -Date.now();
   const stamp: PlacedStamp = { id: temp, kind, country: d.country, x, y, rot };
@@ -91,27 +104,32 @@ async function place(kind: StampKind, x = rand(10, 90), y = rand(14, 86)) {
     const cur = state.data!;
     set({ mine, fresh: res.id, data: { ...cur, stamps: cur.stamps.map((s) => (s.id === temp ? { ...s, id: res.id } : s)) } });
   } catch {
-    set({ data: before, mine: null, noteOpen: false, msg: "That didn't save. Try again in a bit." });
+    set({ data: before, mine: null, noteOpen: false });
+    say("That didn't save. Try again in a bit.");
   }
 }
 
 async function undo() {
   const m = state.mine;
   const d = state.data;
-  if (!m?.id || !m.token || !d) return;
+  if (!m?.id || !m.token || !d || busy) return;
+  busy = true;
   try {
     const r = await post({ type: "undo", id: m.id, token: m.token });
     if (!r.ok) throw new Error();
     save(null);
     const stamps = d.stamps.filter((s) => s.id !== m.id);
     set({
-      mine: null, noteOpen: false, fresh: null, msg: "Stamp removed. Pick again.",
+      mine: null, noteOpen: false, fresh: null,
       data: { ...d, counts: { ...d.counts, [m.kind]: Math.max(0, (d.counts[m.kind] ?? 1) - 1) }, stamps },
     });
     // That was the only stamp on a fresh page: go back to the one before.
+    say("Stamp removed. Pick again.");
     if (!stamps.length && d.pages > 1 && d.page === d.pages) goTo(d.pages - 1);
   } catch {
-    set({ msg: "Too late to undo, it's dry now." });
+    say("Too late to undo, it's dry now.");
+  } finally {
+    busy = false;
   }
 }
 
@@ -248,6 +266,20 @@ export default function Guestbook() {
 
   const total = data ? STAMP_KINDS.reduce((n, k) => n + (data.counts[k] ?? 0), 0) : 0;
 
+  const actions = (
+    <div className="gb-actions">
+      {picked && (
+        <>
+          <button type="button" className="gb-link" onClick={() => place(picked)}>Place it for me</button>
+          <button type="button" className="gb-link" onClick={() => set({ picked: null })}>Cancel</button>
+        </>
+      )}
+      {mine && canUndo(mine) && <button type="button" className="gb-link" onClick={undo}>Wrong stamp? Undo</button>}
+      {mine && !noteOpen && <button type="button" className="gb-link" onClick={() => set({ noteOpen: true })}>Write a note</button>}
+      {msg && <span className="gb-msg">{msg}</span>}
+    </div>
+  );
+
   let sub = "Pick a stamp, then press it onto the page.";
   if (picked) sub = "Now drag or tap it onto the right page.";
   if (mine) sub = "Stamped. Thanks! One stamp a day.";
@@ -277,22 +309,12 @@ export default function Guestbook() {
             })}
           </div>
 
-          <div className="gb-actions">
-            {picked && (
-              <>
-                <button type="button" className="gb-link" onClick={() => place(picked)}>Place it for me</button>
-                <button type="button" className="gb-link" onClick={() => set({ picked: null })}>Cancel</button>
-              </>
-            )}
-            {mine && canUndo(mine) && <button type="button" className="gb-link" onClick={undo}>Wrong stamp? Undo</button>}
-            {mine && !noteOpen && <button type="button" className="gb-link" onClick={() => set({ noteOpen: true })}>Write a note</button>}
-            {msg && <span className="gb-msg">{msg}</span>}
-          </div>
+          <div className="gb-desk-only">{actions}</div>
 
           <p className="gb-tally">
             {data ? `${total} ${total === 1 ? "stamp" : "stamps"}${data.countries ? ` from ${data.countries} ${data.countries === 1 ? "country" : "countries"}` : ""}` : ""}
           </p>
-          {mine && noteOpen && <NoteForm />}
+          {mine && noteOpen && <div className="gb-desk-only"><NoteForm /></div>}
         </div>
 
         <div className="gb-leaf gb-right">
@@ -306,6 +328,11 @@ export default function Guestbook() {
               <button type="button" className="gb-link" disabled={data.page >= data.pages} onClick={() => goTo(data.page + 1)}>Newer →</button>
             </nav>
           )}
+          {/* On phones the controls and the note sit right under the stamp area. */}
+          <div className="gb-phone-only">
+            {actions}
+            {mine && noteOpen && <NoteForm />}
+          </div>
           {data && (data.notes.length ? (
             <ul className="gb-notes">
               {data.notes.slice(0, 8).map((n, i) => (
@@ -324,7 +351,13 @@ export default function Guestbook() {
   );
 }
 
-/* ---------- phone Home: four quick chips, each lands at a random spot ---------- */
+/* ---------- phone Home: pick a stamp here, then place it in the book on the Contact tab ---------- */
+
+function pickAndGo(kind: StampKind) {
+  if (state.picked !== kind) pick(kind);
+  location.hash = "contact";
+  setTimeout(() => document.querySelector(".gb-zone")?.scrollIntoView({ block: "center", behavior: "smooth" }), 150);
+}
 
 export function GuestChips() {
   const { data, failed, mine, msg } = useGuestbook();
@@ -332,7 +365,7 @@ export function GuestChips() {
   return (
     <div className="gb-chips">
       <p>
-        {mine ? "Stamped. Thanks!" : "Leave a stamp"}
+        {mine ? "Stamped. Thanks!" : "Leave a stamp in my guestbook"}
         {mine && (
           <span>
             {canUndo(mine) && <button type="button" onClick={undo}>Undo</button>}
@@ -343,7 +376,7 @@ export function GuestChips() {
       <div>
         {STAMP_KINDS.map((k) => (
           <button key={k} type="button" className={mine?.kind === k ? "on" : undefined} disabled={!data || !!mine}
-            aria-pressed={mine?.kind === k} onClick={() => place(k)}>
+            aria-pressed={mine?.kind === k} onClick={() => pickAndGo(k)}>
             <span className={`gb-dot gb-${k}`} aria-hidden="true" />{STAMPS[k].label}
             {data && (data.counts[k] ?? 0) > 0 && <i>{data.counts[k]}</i>}
           </button>

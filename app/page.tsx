@@ -133,7 +133,6 @@ export default function Home() {
               <div><b>{passportProjects.length}</b><span>projects in the passport</span></div>
               <div><b>2nd</b><span>national agentic AI challenge</span></div>
             </div>
-            <GuestChips />
             <div className="ma-sect"><h2>Latest launch</h2><button type="button" data-case={latest.slug}>Open</button></div>
             <button type="button" className="ma-launch" data-case={latest.slug}>
               {latestImage && <Image src={latestImage} alt="" width={800} height={500} sizes="92vw" />}
@@ -151,6 +150,7 @@ export default function Home() {
                 </button>
               ))}
             </div>
+            <GuestChips />
           </section>
         </div>
 
