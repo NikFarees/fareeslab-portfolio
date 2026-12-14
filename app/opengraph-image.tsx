@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 import { site } from "@/data/site";
+import OgLogo from "@/lib/OgLogo";
 import { ogBadgeStyle, ogColors, ogContainerStyle, ogSize } from "@/lib/og";
 
 export const size = ogSize;
@@ -17,22 +18,7 @@ export default function OpengraphImage() {
             gap: 20,
           }}
         >
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              width: 64,
-              height: 64,
-              borderRadius: 16,
-              backgroundColor: ogColors.accent,
-              color: "#fff",
-              fontSize: 30,
-              fontWeight: 700,
-            }}
-          >
-            NF
-          </div>
+          <OgLogo size={88} />
           <span style={{ fontSize: 28, color: ogColors.inkSoft }}>
             {site.domain}
           </span>
