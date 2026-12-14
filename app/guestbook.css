@@ -98,24 +98,15 @@
 }
 .gb-new .gb-ink { animation: gb-thump .5s .1s cubic-bezier(.3, .7, .4, 1) backwards; }
 
-/* phone Home: stamp chips */
-.gb-chips { display: none; }
-html[data-app] .gb-chips { display: block; margin-top: 18px; padding: 14px; border-radius: 16px; border: 1.5px dashed rgba(86, 16, 32, .3); }
-.gb-chips p { display: flex; justify-content: space-between; font-size: 14px; font-weight: 700; margin-bottom: 10px; }
-.gb-chips p span { display: flex; gap: 14px; }
-.gb-chips p a, .gb-chips p button { padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--wine); cursor: pointer; }
-.gb-chips .gb-msg { display: block; margin-top: 8px; }
-.gb-chips div { display: flex; flex-wrap: wrap; gap: 8px; }
-.gb-chips button { display: inline-flex; align-items: center; gap: 5px; padding: 8px 12px; border-radius: 999px; cursor: pointer;
-  font: inherit; font-size: 13px; color: var(--ink); background: #FBF5E8; border: 1.5px solid rgba(86, 16, 32, .25); }
-.gb-dot { width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--c, var(--wine)); box-shadow: inset 0 0 0 1.5px #FBF5E8, inset 0 0 0 3px var(--c, var(--wine)); flex: none; }
-.gb-dot.gb-talk { --c: #1F5C5A; border-radius: 3px; } .gb-dot.gb-learned { --c: #23407A; } .gb-dot.gb-hi { --c: #8A5A12; }
-.gb-chips button.on .gb-dot { --c: var(--gold); box-shadow: inset 0 0 0 1.5px var(--oxblood), inset 0 0 0 3px var(--gold); }
-.gb-chips button i { font-style: normal; font-family: var(--font-elite), monospace; font-size: 11px; color: var(--soft); }
-.gb-chips button.on { background: var(--oxblood); border-color: var(--oxblood); color: var(--paper); }
-.gb-chips button.on i { color: var(--gold); }
-.gb-chips button:disabled:not(.on) { opacity: .55; cursor: default; }
-.gb-chips button:focus-visible { outline: 2px solid var(--wine); outline-offset: 2px; }
+/* phone Home: one button to the guestbook */
+.gb-home { display: none; }
+html[data-app] .gb-home { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 22px; padding: 16px;
+  border-radius: 16px; border: 1.5px dashed rgba(86, 16, 32, .3); }
+.gb-home p { display: flex; flex-direction: column; gap: 3px; }
+.gb-home b { font-size: 15px; }
+.gb-home span { font-size: 13px; color: var(--soft); }
+.gb-home .pill { flex: none; border: 0; cursor: pointer; font: inherit; font-weight: 600; font-size: 14px; padding: 11px 16px; }
+.gb-home .pill:focus-visible { outline: 2px solid var(--wine); outline-offset: 2px; }
 
 @media (max-width: 760px) {
   .gb { margin-top: 56px; }
