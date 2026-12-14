@@ -8,7 +8,7 @@ import {
 
 /* ---------- one shared store, so the phone Home button and the book stay in step ---------- */
 
-type Mine = { kind: string; id?: number; token?: string; at: number; design?: Picked };
+type Mine = { kind: string; id?: number; token?: string; at: number; design?: Picked; note?: { name: string; body: string } };
 type Picked = Design & { preset?: string };
 type State = {
   data: GuestbookData | null;
@@ -18,9 +18,10 @@ type State = {
   noteOpen: boolean;
   fresh: number | null; // id of the stamp that just landed, for the press animation
   msg: string;
-  slip: number | null; // stamp whose note is open
+  tab: "stamps" | "notes"; // which side of the visitors' page is showing
+  noteFresh: boolean; // the newest note was just written here
 };
-const EMPTY: State = { data: null, failed: false, mine: null, picked: null, noteOpen: false, fresh: null, msg: "", slip: null };
+const EMPTY: State = { data: null, failed: false, mine: null, picked: null, noteOpen: false, fresh: null, msg: "", tab: "stamps", noteFresh: false };
 let state: State = EMPTY;
 const subs = new Set<() => void>();
 const set = (s: Partial<State>) => { state = { ...state, ...s }; subs.forEach((f) => f()); };
@@ -60,7 +61,7 @@ function load() {
   loading = true;
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) || "null");
-    if (saved?.day === today() && typeof saved.kind === "string") set({ mine: { kind: saved.kind, id: saved.id, token: saved.token, at: saved.at ?? 0, design: saved.design } });
+    if (saved?.day === today() && typeof saved.kind === "string") set({ mine: { kind: saved.kind, id: saved.id, token: saved.token, at: saved.at ?? 0, design: saved.design, note: saved.note }, noteOpen: !saved.note });
   } catch { /* private mode */ }
   fetch("/api/guestbook")
     .then((r) => (r.ok ? r.json() : Promise.reject()))
@@ -82,7 +83,7 @@ async function goTo(page: number) {
 /** Start from a preset (or a blank design). New stamps go on the newest page, so flip there first. */
 function pick(design: Picked) {
   const d = state.data;
-  set({ picked: design, msg: "" });
+  set({ picked: design, msg: "", tab: "stamps" });
   if (d && d.page !== d.pages) goTo(d.pages);
 }
 const edit = (change: Partial<Design>) => state.picked && set({ picked: { ...state.picked, ...change } });
@@ -314,9 +315,14 @@ function NoteForm() {
         return setStatus("error");
       }
       setStatus(res.posted ? "posted" : "held");
+      if (m) {
+        const mine = { ...m, note: { name: name.trim(), body: body.trim() } };
+        save(mine);
+        set({ mine, noteOpen: false });
+      }
       if (res.posted && state.data) {
         await goTo(state.data.page);
-        if (m?.id) set({ slip: m.id });
+        set({ tab: "notes", noteFresh: true });
       }
     } catch {
       setError("That didn't save. Try again in a bit.");
@@ -353,7 +359,7 @@ function NoteForm() {
 }
 
 /** The right page's stamp area. While a stamp is picked, it follows the pointer and lands where you let go. */
-function StampZone({ data, picked, fresh, slip }: { data: GuestbookData; picked: Picked | null; fresh: number | null; slip: number | null }) {
+function StampZone({ data, picked, fresh }: { data: GuestbookData; picked: Picked | null; fresh: number | null }) {
   const ref = useRef<HTMLDivElement>(null);
   const [ghost, setGhost] = useState<{ x: number; y: number } | null>(null);
   const armed = !!picked && !!picked.top.trim();
@@ -374,33 +380,15 @@ function StampZone({ data, picked, fresh, slip }: { data: GuestbookData; picked:
       onPointerDown={armed ? (e) => setGhost(at(e)) : undefined}
       onPointerLeave={() => setGhost(null)}
       onPointerUp={armed ? (e) => { const p = at(e); setGhost(null); place(p.x, p.y); } : undefined}
-      onClick={armed ? undefined : () => slip !== null && set({ slip: null })}
     >
       {data.stamps.length === 0 && !armed && <p className="gb-zone-empty">The first stamp goes here.</p>}
       {armed && !ghost && <p className="gb-zone-hint">Drag or tap to press your stamp here</p>}
       {data.stamps.map((s) => {
         const p = spot(s);
-        const style = { left: `${p.x}%`, top: `${p.y}%`, ["--r" as string]: `${p.rot}deg` };
-        if (!s.note) {
-          return (
-            <span key={s.id} className={`gb-placed${s.id === fresh ? " gb-new" : ""}`} style={style}>
-              <Stamp design={designOf(s)} />
-            </span>
-          );
-        }
-        // A stamp with a note has a folded corner; hover or tap opens the slip.
-        const open = slip === s.id;
-        const d = designOf(s);
         return (
-          <span key={s.id} className={`gb-placed gb-noted${s.id === fresh ? " gb-new" : ""}${open ? " open" : ""}${p.y > 58 ? " up" : ""}${p.x < 28 ? " l" : p.x > 72 ? " r" : ""}`} style={style}>
-            <button type="button" className="gb-fold" aria-expanded={open} aria-label={`${d.top} stamp. Note from ${s.note.name}`}
-              onClick={(e) => { e.stopPropagation(); set({ slip: open ? null : s.id }); }}>
-              <Stamp design={d} />
-            </button>
-            <span className="gb-slip" role="note">
-              <q>{s.note.body}</q>
-              <small>{[s.note.name, s.country, ago(s.note.at)].filter(Boolean).join(", ")}</small>
-            </span>
+          <span key={s.id} className={`gb-placed${s.id === fresh ? " gb-new" : ""}`}
+            style={{ left: `${p.x}%`, top: `${p.y}%`, ["--r" as string]: `${p.rot}deg` }}>
+            <Stamp design={designOf(s)} />
           </span>
         );
       })}
@@ -415,14 +403,53 @@ function StampZone({ data, picked, fresh, slip }: { data: GuestbookData; picked:
 
 /* ---------- the book (desktop spread, one page per screen on phones) ---------- */
 
+/** The visitor's own stamp: the design they made, or the saved one if this is a return visit. */
+function myDesign(mine: Mine, data: GuestbookData | null): Design | null {
+  if (mine.design) return mine.design;
+  const s = data?.stamps.find((x) => x.id === mine.id);
+  if (s) return designOf(s);
+  const p = PRESETS.find((x) => x.id === mine.kind);
+  return p ? { ...p, bottom: withCountry(p.bottom, data?.country ?? null) } : null;
+}
+
+const SHOWN_NOTES = 5;
+
+function Ledger({ data, noteFresh }: { data: GuestbookData; noteFresh: boolean }) {
+  const [all, setAll] = useState(false);
+  if (!data.notes.length) return <p className="gb-empty">No notes yet. Press a stamp, then add a line.</p>;
+  return (
+    <>
+      <ol className="gb-ledger">
+        {data.notes.slice(0, all ? undefined : SHOWN_NOTES).map((note, i) => (
+          <li key={`${note.at}-${i}`} className={i === 0 && noteFresh ? "gb-new" : undefined} style={{ ["--r" as string]: `${[-7, 5, -3, 8, -5][i % 5]}deg` }}>
+            <span className="gb-ledger-mark" aria-hidden="true">
+              {note.stamp ? <Stamp design={designOf(note.stamp)} /> : <span className="gb-ledger-blank" />}
+            </span>
+            <div>
+              <p>{note.body}</p>
+              <small>{[note.name, note.country, ago(note.at)].filter(Boolean).join(", ")}</small>
+            </div>
+          </li>
+        ))}
+      </ol>
+      {data.notes.length > SHOWN_NOTES && (
+        <button type="button" className="gb-link gb-more" onClick={() => setAll(!all)}>
+          {all ? "Show fewer" : `Show all ${data.notes.length} notes`}
+        </button>
+      )}
+    </>
+  );
+}
+
 export default function Guestbook() {
-  const { data, failed, mine, picked, noteOpen, fresh, msg, slip } = useGuestbook();
-  const [allNotes, setAllNotes] = useState(false);
+  const { data, failed, mine, picked, noteOpen, fresh, msg, tab, noteFresh } = useGuestbook();
   if (failed) return null;
-  const onPage = new Set(data?.stamps.filter((s) => s.note).map((s) => s.id));
 
   const n = data ? total(data) : 0;
+  const notes = data ? (data.noteCount ?? data.notes.length) : 0;
   const country = data?.country ?? null;
+  const own = mine ? myDesign(mine, data) : null;
+  const showTab = picked && !mine ? "stamps" : tab;
 
   const actions = (
     <div className="gb-actions">
@@ -432,15 +459,14 @@ export default function Guestbook() {
           <button type="button" className="gb-link" onClick={() => set({ picked: null, msg: "" })}>Cancel</button>
         </>
       )}
-      {mine && canUndo(mine) && <button type="button" className="gb-link" onClick={undo}>Wrong stamp? Undo</button>}
-      {mine && !noteOpen && <button type="button" className="gb-link" onClick={() => set({ noteOpen: true })}>Write a note</button>}
-      {msg && <span className={`gb-msg${msg.startsWith("Please") || msg.startsWith("That") ? " gb-alert" : ""}`} role="status">{msg}</span>}
+      {mine && canUndo(mine) && !mine.note && <button type="button" className="gb-link" onClick={undo}>Wrong stamp? Undo</button>}
+      {mine && !noteOpen && !mine.note && <button type="button" className="gb-link" onClick={() => set({ noteOpen: true })}>Write a note</button>}
+      {msg && <span className={`gb-msg${msg.startsWith("Please") || msg.startsWith("That") || msg.startsWith("Too") ? " gb-alert" : ""}`} role="status">{msg}</span>}
     </div>
   );
 
   let sub = "Pick a design, or make your own.";
   if (picked) sub = "Change it if you like, then drag or tap it onto the page.";
-  if (mine) sub = "Stamped. Thanks! One stamp a day.";
 
   return (
     <div className="gb" id="guestbook">
@@ -450,8 +476,15 @@ export default function Guestbook() {
       </div>
       <div className="gb-book">
         <div className="gb-leaf gb-left">
-          <h4>Leave a stamp</h4>
-          <p className="gb-sub">{sub}</p>
+          <h4>{mine ? "Your page" : "Leave a stamp"}</h4>
+          {!mine && <p className="gb-sub">{sub}</p>}
+
+          {mine && (
+            <div className="gb-mine">
+              {own && <Stamp design={own} className="gb-mine-stamp" />}
+              <p className="gb-mine-cap">Pressed today{country ? ` from ${country}` : ""}. One stamp a day, so come back tomorrow.</p>
+            </div>
+          )}
 
           {!mine && !picked && (
             <div className="gb-gallery" role="list">
@@ -471,58 +504,54 @@ export default function Guestbook() {
           {picked && !mine && <Designer picked={picked} country={country} />}
 
           <div className="gb-desk-only">{actions}</div>
-          <p className="gb-tally">
-            {data ? `${n} ${n === 1 ? "stamp" : "stamps"}${data.countries ? ` from ${data.countries} ${data.countries === 1 ? "country" : "countries"}` : ""}` : ""}
-          </p>
-          {mine && noteOpen && <div className="gb-desk-only"><NoteForm /></div>}
+          {mine?.note && (
+            <figure className="gb-mine-note">
+              <blockquote>{mine.note.body}</blockquote>
+              <figcaption>{mine.note.name}, your note</figcaption>
+            </figure>
+          )}
+          {mine && noteOpen && !mine.note && <div className="gb-desk-only"><NoteForm /></div>}
+          {!mine && (
+            <p className="gb-tally">
+              {data ? `${n} ${n === 1 ? "stamp" : "stamps"}${data.countries ? ` from ${data.countries} ${data.countries === 1 ? "country" : "countries"}` : ""}` : ""}
+            </p>
+          )}
         </div>
 
         <div className="gb-leaf gb-right">
-          <h4>Signed by visitors</h4>
-          <p className="gb-sub">Stamps with a folded corner have a note. Tap one to read it.</p>
-          {data && <StampZone data={data} picked={mine ? null : picked} fresh={fresh} slip={slip} />}
-          {data && data.pages > 1 && (
-            <nav className="gb-pages" aria-label="Guestbook pages">
-              <button type="button" className="gb-link" disabled={data.page <= 1 || !!picked} onClick={() => goTo(data.page - 1)}>← Older</button>
-              <span>Page {data.page} of {data.pages}</span>
-              <button type="button" className="gb-link" disabled={data.page >= data.pages} onClick={() => goTo(data.page + 1)}>Newer →</button>
-            </nav>
-          )}
-          {/* On phones the controls and the note sit right under the stamp area. */}
-          <div className="gb-phone-only">
-            {actions}
-            {mine && noteOpen && <NoteForm />}
+          {/* Two ribbon bookmarks: one for the stamp page, one for the notes. */}
+          <div className="gb-ribbons" role="tablist" aria-label="Visitors' page">
+            {(["stamps", "notes"] as const).map((t) => (
+              <button key={t} type="button" role="tab" id={`gb-tab-${t}`} aria-controls="gb-panel" aria-selected={showTab === t}
+                className={`gb-ribbon${showTab === t ? " on" : ""}`} disabled={!!picked && !mine && t === "notes"}
+                onClick={() => set({ tab: t, noteFresh: false })}>
+                {t === "stamps" ? "Stamps" : "Notes"} <span>{t === "stamps" ? n : notes}</span>
+              </button>
+            ))}
           </div>
-          {data && (data.notes.length ? (
-            <div className="gb-latest">
-              <h5>Latest notes</h5>
-              <ul className="gb-notes">
-                {data.notes.slice(0, allNotes ? 24 : 3).map((note, i) => {
-                  const pinned = note.stamp != null && onPage.has(note.stamp);
-                  const text = (
-                    <>
-                      <p>{note.body}</p>
-                      <small>{[note.name, note.country, ago(note.at)].filter(Boolean).join(", ")}</small>
-                    </>
-                  );
-                  return (
-                    <li key={i} style={{ ["--r" as string]: `${i % 2 ? 0.8 : -0.8}deg` }}>
-                      {pinned ? (
-                        <button type="button" className="gb-note-link" onClick={() => set({ slip: note.stamp!, fresh: note.stamp! })}>{text}</button>
-                      ) : text}
-                    </li>
-                  );
-                })}
-              </ul>
-              {data.notes.length > 3 && (
-                <button type="button" className="gb-link" onClick={() => setAllNotes(!allNotes)}>
-                  {allNotes ? "Show fewer" : `See all ${data.notes.length} notes`}
-                </button>
-              )}
-            </div>
-          ) : (
-            <p className="gb-empty">No notes yet. Stamp the book and be the first to sign it.</p>
-          ))}
+          <h4>Signed by visitors</h4>
+          <p className="gb-sub">{showTab === "stamps" ? "Every stamp, where its visitor pressed it." : "Lines visitors left, next to the stamp they pressed."}</p>
+
+          <div id="gb-panel" role="tabpanel" aria-labelledby={`gb-tab-${showTab}`}>
+            {showTab === "stamps" && data && (
+              <>
+                <StampZone data={data} picked={mine ? null : picked} fresh={fresh} />
+                {data.pages > 1 && (
+                  <nav className="gb-pages" aria-label="Guestbook pages">
+                    <button type="button" className="gb-link" disabled={data.page <= 1 || !!picked} onClick={() => goTo(data.page - 1)}>← Older</button>
+                    <span>Page {data.page} of {data.pages}</span>
+                    <button type="button" className="gb-link" disabled={data.page >= data.pages} onClick={() => goTo(data.page + 1)}>Newer →</button>
+                  </nav>
+                )}
+                {/* On phones the controls and the note sit right under the stamp area. */}
+                <div className="gb-phone-only">
+                  {actions}
+                  {mine && noteOpen && !mine.note && <NoteForm />}
+                </div>
+              </>
+            )}
+            {showTab === "notes" && data && <Ledger data={data} noteFresh={noteFresh} />}
+          </div>
         </div>
       </div>
     </div>

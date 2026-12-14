@@ -63,8 +63,9 @@ export const presetById = (id: string) => PRESETS.find((p) => p.id === id);
 /** Fill in the country for presets like "Hello from {cc}". */
 export const withCountry = (text: string, country: string | null) => text.replace("{cc}", country ?? "afar");
 
-/** `stamp` is the id of the stamp the note is pinned to, if any. */
-export type GuestNote = { name: string; body: string; country: string | null; at: string; stamp?: number | null };
+/** The stamp this note's visitor pressed, if it is still in the book. */
+export type NoteStamp = Pick<PlacedStamp, "id" | "kind" | "shape" | "color" | "top" | "bottom" | "country">;
+export type GuestNote = { name: string; body: string; country: string | null; at: string; stamp?: NoteStamp | null };
 
 export type PlacedStamp = {
   id: number;
@@ -77,12 +78,10 @@ export type PlacedStamp = {
   x: number | null;
   y: number | null;
   rot: number | null;
-  /** The note left with this stamp, if its visitor wrote one. */
-  note?: { name: string; body: string; at: string } | null;
 };
 
 /** The design to draw for a saved stamp. Stamps from before custom designs only have a preset id. */
-export function designOf(s: PlacedStamp): Design {
+export function designOf(s: Pick<PlacedStamp, "kind" | "shape" | "color" | "top" | "bottom" | "country">): Design {
   const p = presetById(s.kind) ?? PRESETS[0];
   return {
     shape: s.shape ?? p.shape,
@@ -100,6 +99,7 @@ export type GuestbookData = {
   pages: number;
   stamps: PlacedStamp[];
   notes: GuestNote[];
+  noteCount: number;
   /** The visitor's own country code, from the request. */
   country: string | null;
 };
