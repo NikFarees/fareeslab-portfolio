@@ -56,10 +56,10 @@ export function quickCheck(text: string): "ok" | "spam" | "rude" {
 }
 
 /** Step 3: Gemini. Anything unclear, or Gemini being unavailable, means "review". */
-async function aiCheck(text: string, what: string): Promise<Verdict> {
+async function aiCheck(text: string, what: string): Promise<Verdict | "error"> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) return "review";
-  const model = process.env.GEMINI_MODEL || "gemini-flash-latest";
+  const model = process.env.GEMINI_MODEL || "gemini-flash-lite-latest";
   const prompt = [
     `You moderate a public guestbook on a software engineer's portfolio website in Malaysia.`,
     `A visitor wrote the ${what} between the <text> tags. It may be English, Malay or Manglish.`,
@@ -80,11 +80,11 @@ async function aiCheck(text: string, what: string): Promise<Verdict> {
         generationConfig: { temperature: 0, responseMimeType: "application/json" },
       }),
       cache: "no-store",
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(6000),
     });
     if (!res.ok) {
       console.error("guestbook: Gemini error", res.status, (await res.text()).slice(0, 300));
-      return "review";
+      return "error";
     }
     const json = await res.json();
     // Thinking models can return a thought part first; the answer is the last text part.
@@ -95,14 +95,18 @@ async function aiCheck(text: string, what: string): Promise<Verdict> {
     return verdict === "allow" || verdict === "block" ? verdict : "review";
   } catch (e) {
     console.error("guestbook: Gemini call failed", e instanceof Error ? e.message : e);
-    return "review";
+    return "error";
   }
 }
 
-/** All three steps. `ai` says whether Gemini was asked (no key set means only steps 1 and 2 ran). */
+/**
+ * All three steps. `ai` says whether Gemini gave an answer: with no key, a timeout or a quota error,
+ * only steps 1 and 2 count, and the caller decides (stamps go up, notes wait for the owner).
+ */
 export async function moderate(text: string, what: string): Promise<{ verdict: Verdict; reason?: "spam" | "rude"; ai: boolean }> {
   const quick = quickCheck(text);
   if (quick !== "ok") return { verdict: "block", reason: quick, ai: false };
   if (!process.env.GEMINI_API_KEY) return { verdict: "review", ai: false };
-  return { verdict: await aiCheck(text, what), ai: true };
+  const v = await aiCheck(text, what);
+  return v === "error" ? { verdict: "review", ai: false } : { verdict: v, ai: true };
 }

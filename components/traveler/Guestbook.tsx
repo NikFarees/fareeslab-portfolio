@@ -35,8 +35,8 @@ const say = (msg: string, keep = false) => {
 
 const REFUSED: Record<string, string> = {
   spam: "Please leave out links, emails and phone numbers.",
-  rude: "Please keep it friendly.",
-  unsure: "Try different words for your stamp.",
+  rude: "Please use appropriate words.",
+  unsure: "Please use appropriate words.",
 };
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -102,6 +102,8 @@ async function placeNow(design: Picked, x: number, y: number) {
   const kind = p && p.top === top && withCountry(p.bottom, d.country) === bottom ? p.id : "custom";
   const stamp: PlacedStamp = { id: temp, kind, shape: design.shape, color: design.color, top, bottom, country: d.country, x, y, rot };
   const before = d;
+  // Own words are checked first, so they only appear once accepted. Presets go up straight away.
+  if (kind === "custom") return placeChecked(design, stamp, top, bottom);
   set({
     picked: null, msg: "", fresh: temp, noteOpen: true,
     mine: { kind, at: Date.now() },
@@ -127,6 +129,32 @@ async function placeNow(design: Picked, x: number, y: number) {
   } catch {
     set({ data: before, mine: null, noteOpen: false, picked: design });
     say("That didn't save. Try again in a bit.");
+  }
+}
+
+async function placeChecked(design: Picked, stamp: PlacedStamp, top: string, bottom: string) {
+  say("Checking your stamp…", true);
+  try {
+    const r = await post({ type: "stamp", preset: design.preset, shape: design.shape, color: design.color, top, bottom, x: stamp.x, y: stamp.y, rot: stamp.rot });
+    const res = await r.json().catch(() => ({}));
+    if (!r.ok || !res.id) {
+      return say(REFUSED[res.reason] ?? (r.status === 429 ? "That's enough stamps for today. Thanks!" : "That didn't save. Try again in a bit."), true);
+    }
+    const d = state.data!;
+    const placed = { ...stamp, id: res.id };
+    const mine = { kind: "custom", id: res.id, token: res.token, at: Date.now() };
+    save(mine);
+    set({
+      picked: null, fresh: res.id, noteOpen: true, mine,
+      data: {
+        ...d,
+        counts: { ...d.counts, custom: (d.counts.custom ?? 0) + 1 },
+        ...(d.stamps.length >= PER_PAGE ? { page: d.pages + 1, pages: d.pages + 1, stamps: [placed] } : { stamps: [...d.stamps, placed] }),
+      },
+    });
+    say("");
+  } catch {
+    say("That didn't save. Try again in a bit.", true);
   }
 }
 
@@ -306,7 +334,7 @@ function NoteForm() {
       <div className="gb-form-row">
         <button type="submit" className="pill" disabled={status === "sending"}>{status === "sending" ? "Signing…" : "Sign the book"}</button>
         <button type="button" className="gb-link" onClick={() => set({ noteOpen: false })}>Not now</button>
-        <small>{status === "error" ? error : "Kind notes show up right away"}</small>
+        {status === "error" ? <span className="gb-msg gb-alert" role="alert">{error}</span> : <small>Kind notes show up right away</small>}
       </div>
     </form>
   );
@@ -374,7 +402,7 @@ export default function Guestbook() {
       )}
       {mine && canUndo(mine) && <button type="button" className="gb-link" onClick={undo}>Wrong stamp? Undo</button>}
       {mine && !noteOpen && <button type="button" className="gb-link" onClick={() => set({ noteOpen: true })}>Write a note</button>}
-      {msg && <span className="gb-msg">{msg}</span>}
+      {msg && <span className={`gb-msg${msg.startsWith("Please") || msg.startsWith("That") ? " gb-alert" : ""}`} role="status">{msg}</span>}
     </div>
   );
 
