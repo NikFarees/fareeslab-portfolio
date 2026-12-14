@@ -56,10 +56,57 @@ export function quickCheck(text: string): "ok" | "spam" | "rude" {
 }
 
 /** Step 3: Gemini. Anything unclear, or Gemini being unavailable, means "review". */
-async function aiCheck(text: string, what: string): Promise<Verdict | "error"> {
+/**
+ * Models to try in order. When one is overloaded (503), out of free quota (429), retired (404)
+ * or slow, the next one answers, so the check keeps running. Gemma has its own quota.
+ * Override with GEMINI_MODELS="a,b,c".
+ */
+const MODELS = (process.env.GEMINI_MODELS || process.env.GEMINI_MODEL ||
+  "gemini-flash-lite-latest,gemini-flash-latest,gemini-2.5-flash-lite,gemini-2.0-flash,gemma-3-27b-it")
+  .split(",").map((m) => m.trim()).filter(Boolean);
+const BUDGET_MS = 9000; // stop trying after this, so a visitor never waits long
+const COOLDOWN_MS = 60_000; // skip a model that just failed, while this server stays warm
+const resting = new Map<string, number>();
+
+type Answer = Verdict | "error";
+
+async function askModel(model: string, prompt: string, key: string, ms: number): Promise<Answer> {
+  // Gemma models don't take the JSON reply setting; the parser below copes with either.
+  const json = !model.startsWith("gemma");
+  try {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: json ? { temperature: 0, responseMimeType: "application/json" } : { temperature: 0 },
+      }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(ms),
+    });
+    if (!res.ok) {
+      console.error(`guestbook: ${model} error`, res.status, (await res.text()).slice(0, 200));
+      return "error";
+    }
+    const body = await res.json();
+    // Thinking models can return a thought part first; the answer is the last text part.
+    const parts: { text?: string; thought?: boolean }[] = body?.candidates?.[0]?.content?.parts ?? [];
+    const raw = parts.filter((p) => p.text && !p.thought).pop()?.text ?? "";
+    const verdict = raw.match(/"verdict"\s*:\s*"(allow|block|review)"/)?.[1];
+    if (!verdict) {
+      console.error(`guestbook: ${model} odd reply`, raw.slice(0, 200));
+      return "error";
+    }
+    return verdict === "allow" || verdict === "block" ? verdict : "review";
+  } catch (e) {
+    console.error(`guestbook: ${model} failed`, e instanceof Error ? e.message : e);
+    return "error";
+  }
+}
+
+async function aiCheck(text: string, what: string): Promise<Answer> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) return "review";
-  const model = process.env.GEMINI_MODEL || "gemini-flash-lite-latest";
   const prompt = [
     `You moderate a public guestbook on a software engineer's portfolio website in Malaysia.`,
     `A visitor wrote the ${what} between the <text> tags. It may be English, Malay or Manglish.`,
@@ -71,32 +118,18 @@ async function aiCheck(text: string, what: string): Promise<Verdict | "error"> {
     `<text>${text}</text>`,
     `Answer as JSON: {"verdict": "allow" | "block" | "review"}`,
   ].join("\n");
-  try {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0, responseMimeType: "application/json" },
-      }),
-      cache: "no-store",
-      signal: AbortSignal.timeout(6000),
-    });
-    if (!res.ok) {
-      console.error("guestbook: Gemini error", res.status, (await res.text()).slice(0, 300));
-      return "error";
-    }
-    const json = await res.json();
-    // Thinking models can return a thought part first; the answer is the last text part.
-    const parts: { text?: string; thought?: boolean }[] = json?.candidates?.[0]?.content?.parts ?? [];
-    const raw = parts.filter((p) => p.text && !p.thought).pop()?.text ?? "";
-    const verdict = JSON.parse(raw.replace(/^```(json)?|```$/g, "").trim())?.verdict;
-    if (verdict !== "allow" && verdict !== "block" && verdict !== "review") console.error("guestbook: Gemini odd reply", raw.slice(0, 200));
-    return verdict === "allow" || verdict === "block" ? verdict : "review";
-  } catch (e) {
-    console.error("guestbook: Gemini call failed", e instanceof Error ? e.message : e);
-    return "error";
+  const end = Date.now() + BUDGET_MS;
+  const now = Date.now();
+  // Rested models first; ones that failed in the last minute go to the back, not out.
+  const order = [...MODELS.filter((m) => (resting.get(m) ?? 0) < now), ...MODELS.filter((m) => (resting.get(m) ?? 0) >= now)];
+  for (const model of order) {
+    const left = end - Date.now();
+    if (left < 1500) break;
+    const answer = await askModel(model, prompt, key, Math.min(5000, left));
+    if (answer !== "error") return answer;
+    resting.set(model, Date.now() + COOLDOWN_MS);
   }
+  return "error";
 }
 
 /**
