@@ -77,17 +77,24 @@ async function aiCheck(text: string, what: string): Promise<Verdict> {
       headers: { "Content-Type": "application/json", "x-goog-api-key": key },
       body: JSON.stringify({
         contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0, responseMimeType: "application/json", maxOutputTokens: 40 },
+        generationConfig: { temperature: 0, responseMimeType: "application/json" },
       }),
       cache: "no-store",
       signal: AbortSignal.timeout(8000),
     });
-    if (!res.ok) return "review";
+    if (!res.ok) {
+      console.error("guestbook: Gemini error", res.status, (await res.text()).slice(0, 300));
+      return "review";
+    }
     const json = await res.json();
-    const raw = json?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
-    const verdict = JSON.parse(raw)?.verdict;
+    // Thinking models can return a thought part first; the answer is the last text part.
+    const parts: { text?: string; thought?: boolean }[] = json?.candidates?.[0]?.content?.parts ?? [];
+    const raw = parts.filter((p) => p.text && !p.thought).pop()?.text ?? "";
+    const verdict = JSON.parse(raw.replace(/^```(json)?|```$/g, "").trim())?.verdict;
+    if (verdict !== "allow" && verdict !== "block" && verdict !== "review") console.error("guestbook: Gemini odd reply", raw.slice(0, 200));
     return verdict === "allow" || verdict === "block" ? verdict : "review";
-  } catch {
+  } catch (e) {
+    console.error("guestbook: Gemini call failed", e instanceof Error ? e.message : e);
     return "review";
   }
 }
