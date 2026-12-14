@@ -127,7 +127,7 @@ export default function Home() {
               </div>
             </div>
             <div className="ma-stats">
-              <div><b>RM 1M+</b><span>sales on my latest launch, in 5 weeks</span></div>
+              <div><b>RM 1M+</b><span>in sales in 5 weeks, as sole developer</span></div>
               <div><b>{passportProjects.length}</b><span>projects in the passport</span></div>
               <div><b>2nd</b><span>national agentic AI challenge</span></div>
             </div>
