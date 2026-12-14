@@ -121,7 +121,7 @@ html[data-app] .ma-tabbar {
 .ma-cover .kind { letter-spacing: .42em; font-weight: 600; font-size: 13px; }
 .ma-cover .who { font-family: var(--font-gloock), Georgia, serif; font-size: 25px; letter-spacing: .06em; }
 .ma-cover .what { font-size: 11px; letter-spacing: .3em; font-weight: 600; margin-top: 6px; }
-.ma-emblem { width: 170px; height: 170px; }
+.ma-emblem { width: 150px; height: 150px; }
 .ma-swipe { font-size: 13px; color: #E8CFA3; margin-top: 16px; opacity: .85; }
 .ma-page { position: relative; text-align: left; font: inherit; color: var(--ink); cursor: pointer; border: 0;
   padding: 16px 16px 36px 24px; border-radius: 4px 16px 16px 4px;
