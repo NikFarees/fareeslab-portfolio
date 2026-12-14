@@ -49,7 +49,9 @@
 .gb-form input:focus { outline: none; border-bottom-color: var(--wine); }
 .gb-form input::placeholder { color: rgba(110, 85, 82, .55); }
 .gb-hp { position: absolute !important; left: -9999px; width: 1px !important; height: 1px; opacity: 0; }
-.gb-form-row { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
+.gb-form-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 14px; }
+.gb-form-row .pill, .gb-form-row .gb-link { white-space: nowrap; }
+.gb-phone-only { display: none; }
 .gb-form-row .pill { border: 0; cursor: pointer; font: inherit; font-weight: 600; padding: 11px 20px; }
 .gb-form-row .pill:disabled { opacity: .7; }
 .gb-form-row small { font-family: var(--font-elite), monospace; font-size: 12px; color: var(--soft); }
@@ -125,6 +127,10 @@ html[data-app] .gb-chips { display: block; margin-top: 18px; padding: 14px; bord
   .gb-picker { gap: 10px; }
   .gb-pick { grid-template-rows: 88px auto auto; }
   .gb-zone { height: 230px; margin-inline: -4px; }
+  .gb-desk-only { display: none; }
+  .gb-phone-only { display: block; }
+  .gb-phone-only .gb-actions { margin: -6px 0 10px; }
+  .gb-form-row small { flex-basis: 100%; }
   .gb-ink { transform: scale(.85); }
 }
 
