@@ -79,6 +79,32 @@
 .gb-zone-hint { color: var(--wine); }
 .gb-placed { position: absolute; transform: translate(-50%, -50%) rotate(var(--r)); pointer-events: none; }
 .gb-placed .gb-stamp { width: 86px; opacity: .82; }
+/* A stamp with a note: folded corner, and a paper slip that opens under it. */
+.gb-noted { z-index: 1; }
+.gb-zone:not(.armed) .gb-noted { pointer-events: auto; }
+.gb-fold { position: relative; display: block; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 50%; }
+.gb-fold::after { content: ""; position: absolute; right: 2px; bottom: 6px; width: 14px; height: 14px;
+  background: linear-gradient(135deg, var(--paper) 50%, rgba(126, 31, 51, .28) 50%); border-radius: 0 0 3px 0;
+  box-shadow: -1px -1px 2px rgba(42, 14, 22, .18); transform: rotate(calc(var(--r) * -1)); }
+.gb-fold:focus-visible { outline: 2px solid var(--wine); outline-offset: 3px; }
+.gb-slip { position: absolute; top: calc(100% + 6px); left: 50%; width: 190px; padding: 10px 12px 9px; display: none;
+  transform: translateX(-50%) rotate(calc(var(--r) * -1 - 1deg)); background: #FFFDF6; border-radius: 3px;
+  box-shadow: 0 6px 16px rgba(42, 14, 22, .18), 0 1px 0 rgba(42, 14, 22, .08); text-align: left; z-index: 5; }
+.gb-slip q { display: block; font-family: var(--hand); font-size: 17px; line-height: 1.25; color: #24315E; quotes: none; }
+.gb-slip small { display: block; margin-top: 4px; font-size: 11.5px; color: var(--soft); }
+.gb-noted.up .gb-slip { top: auto; bottom: calc(100% + 6px); }
+.gb-noted.l .gb-slip { left: 0; transform: rotate(calc(var(--r) * -1 - 1deg)); }
+.gb-noted.r .gb-slip { left: auto; right: 0; transform: rotate(calc(var(--r) * -1 - 1deg)); }
+.gb-noted.open { z-index: 6; }
+.gb-noted.open .gb-slip { display: block; }
+@media (hover: hover) {
+  .gb-zone:not(.armed) .gb-noted:hover { z-index: 6; }
+  .gb-zone:not(.armed) .gb-noted:hover .gb-slip { display: block; }
+}
+.gb-latest h5 { font-size: 13px; font-weight: 600; color: var(--soft); margin: 4px 0 10px; }
+.gb-latest > .gb-link { margin-top: 10px; }
+.gb-note-link { display: block; width: 100%; padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+.gb-note-link:hover p { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .gb-ghost .gb-stamp { opacity: .45; }
 
 .gb-pages { display: flex; justify-content: space-between; align-items: center; margin: -8px 0 18px; font-family: var(--font-elite), monospace; font-size: 13px; color: var(--soft); }

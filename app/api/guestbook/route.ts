@@ -128,6 +128,8 @@ export async function POST(req: NextRequest) {
       const posted = m.verdict === "allow" || !m.ai;
       const ok = (await call("gb_note", {
         p_secret: secret, p_name: name, p_body: text, p_country: country(req), p_ip_hash: ip, p_approved: posted,
+        // Pinned to the visitor's own stamp; the database checks the undo token.
+        ...(Number.isInteger(body.stamp) && typeof body.token === "string" && UUID.test(body.token) ? { p_stamp_id: body.stamp, p_token: body.token } : {}),
       })) === true;
       if (ok && posted) revalidateTag(TAG);
       return NextResponse.json({ ok, posted }, { status: ok ? 200 : 429 });
