@@ -351,38 +351,24 @@ export default function Guestbook() {
   );
 }
 
-/* ---------- phone Home: pick a stamp here, then place it in the book on the Contact tab ---------- */
+/* ---------- phone Home: one button that opens the guestbook ---------- */
 
-function pickAndGo(kind: StampKind) {
-  if (state.picked !== kind) pick(kind);
+function openBook() {
   location.hash = "contact";
-  setTimeout(() => document.querySelector(".gb-zone")?.scrollIntoView({ block: "center", behavior: "smooth" }), 150);
+  setTimeout(() => document.querySelector(".gb-book")?.scrollIntoView({ block: "start", behavior: "smooth" }), 150);
 }
 
 export function GuestChips() {
-  const { data, failed, mine, msg } = useGuestbook();
+  const { data, failed, mine } = useGuestbook();
   if (failed) return null;
+  const total = data ? STAMP_KINDS.reduce((n, k) => n + (data.counts[k] ?? 0), 0) : 0;
   return (
-    <div className="gb-chips">
+    <div className="gb-home">
       <p>
-        {mine ? "Stamped. Thanks!" : "Leave a stamp in my guestbook"}
-        {mine && (
-          <span>
-            {canUndo(mine) && <button type="button" onClick={undo}>Undo</button>}
-            <a href="#contact">Add a note</a>
-          </span>
-        )}
+        <b>{mine ? "You signed today. Thanks!" : "Passing through?"}</b>
+        <span>{total ? `${total} ${total === 1 ? "visitor has" : "visitors have"} left a stamp` : "Be the first to leave a stamp"}</span>
       </p>
-      <div>
-        {STAMP_KINDS.map((k) => (
-          <button key={k} type="button" className={mine?.kind === k ? "on" : undefined} disabled={!data || !!mine}
-            aria-pressed={mine?.kind === k} onClick={() => pickAndGo(k)}>
-            <span className={`gb-dot gb-${k}`} aria-hidden="true" />{STAMPS[k].label}
-            {data && (data.counts[k] ?? 0) > 0 && <i>{data.counts[k]}</i>}
-          </button>
-        ))}
-      </div>
-      {msg && <small className="gb-msg">{msg}</small>}
+      <button type="button" className="pill" onClick={openBook}>{mine ? "See the guestbook" : "Sign my guestbook"}</button>
     </div>
   );
 }
