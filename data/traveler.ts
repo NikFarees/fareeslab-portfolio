@@ -115,7 +115,7 @@ export const journeyStops: JourneyStop[] = [
       "Cut a page from 146 to 27 database queries and a query from 10s to 0.3s.",
       "Lead the client-support portal with 4 other developers.",
     ],
-    note: ["RM 1M+", "in sales in 5 weeks on my marketplace"], ink: "s-rose", now: true,
+    note: ["RM 1M+", "in sales in 5 weeks on a marketplace I built solo"], ink: "s-rose", now: true,
   },
   {
     x: 370, y: 40, side: "left", year: "Next", short: "Your team?", kind: "NEXT STOP", from: "", to: "",
