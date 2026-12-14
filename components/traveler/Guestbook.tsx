@@ -1,16 +1,20 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type PointerEvent } from "react";
-import { NAME_MAX, NOTE_MAX, PER_PAGE, STAMPS, STAMP_KINDS, UNDO_MINUTES, type GuestbookData, type PlacedStamp, type StampKind } from "@/lib/guestbook";
+import {
+  BOTTOM_MAX, INKS, INK_NAMES, NAME_MAX, NOTE_MAX, PER_PAGE, PRESETS, SHAPES, SHAPE_LABELS, TOP_MAX, UNDO_MINUTES,
+  designOf, withCountry, type Design, type GuestbookData, type PlacedStamp, type Shape,
+} from "@/lib/guestbook";
 
-/* ---------- one shared store, so the phone Home chips and the book stay in step ---------- */
+/* ---------- one shared store, so the phone Home button and the book stay in step ---------- */
 
-type Mine = { kind: StampKind; id?: number; token?: string; at: number };
+type Mine = { kind: string; id?: number; token?: string; at: number };
+type Picked = Design & { preset?: string };
 type State = {
   data: GuestbookData | null;
   failed: boolean;
   mine: Mine | null;
-  picked: StampKind | null; // chosen, not yet pressed onto the page
+  picked: Picked | null; // the design being made, not yet pressed onto the page
   noteOpen: boolean;
   fresh: number | null; // id of the stamp that just landed, for the press animation
   msg: string;
@@ -23,10 +27,16 @@ const subscribe = (f: () => void) => { subs.add(f); return () => subs.delete(f);
 let loading = false;
 let busy = false; // one stamp or undo request at a time, so a double tap can't send two
 let msgTimer: ReturnType<typeof setTimeout> | undefined;
-const say = (msg: string) => {
+const say = (msg: string, keep = false) => {
   clearTimeout(msgTimer);
   set({ msg });
-  if (msg) msgTimer = setTimeout(() => set({ msg: "" }), 5000);
+  if (msg && !keep) msgTimer = setTimeout(() => set({ msg: "" }), 5000);
+};
+
+const REFUSED: Record<string, string> = {
+  spam: "Please leave out links, emails and phone numbers.",
+  rude: "Please keep it friendly.",
+  unsure: "Try different words for your stamp.",
 };
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -36,13 +46,14 @@ const save = (m: Mine | null) => {
 };
 const post = (body: object) =>
   fetch("/api/guestbook", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+const total = (d: GuestbookData) => Object.values(d.counts).reduce((n, c) => n + c, 0);
 
 function load() {
   if (loading || state.data) return;
   loading = true;
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) || "null");
-    if (saved?.day === today() && STAMP_KINDS.includes(saved.kind)) set({ mine: { kind: saved.kind, id: saved.id, token: saved.token, at: saved.at ?? 0 } });
+    if (saved?.day === today() && typeof saved.kind === "string") set({ mine: { kind: saved.kind, id: saved.id, token: saved.token, at: saved.at ?? 0 } });
   } catch { /* private mode */ }
   fetch("/api/guestbook")
     .then((r) => (r.ok ? r.json() : Promise.reject()))
@@ -61,29 +72,35 @@ async function goTo(page: number) {
   }
 }
 
-/** Pick a stamp. New stamps always go on the newest page, so flip there first. */
-function pick(kind: StampKind) {
+/** Start from a preset (or a blank design). New stamps go on the newest page, so flip there first. */
+function pick(design: Picked) {
   const d = state.data;
-  set({ picked: state.picked === kind ? null : kind, msg: "" });
+  set({ picked: design, msg: "" });
   if (d && d.page !== d.pages) goTo(d.pages);
 }
+const edit = (change: Partial<Design>) => state.picked && set({ picked: { ...state.picked, ...change } });
 
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
-/** Press a stamp onto the page at x/y (percent of the stamp area). No position means a random spot. */
-async function place(kind: StampKind, x = rand(10, 90), y = rand(14, 86)) {
-  if (!state.data || state.mine || busy) return;
+/** Press the picked design onto the page at x/y (percent of the stamp area). No position means a random spot. */
+async function place(x = rand(10, 90), y = rand(14, 86)) {
+  if (!state.data || !state.picked || state.mine || busy) return;
   busy = true;
-  try { await placeNow(kind, x, y); } finally { busy = false; }
+  try { await placeNow(state.picked, x, y); } finally { busy = false; }
 }
 
-async function placeNow(kind: StampKind, x: number, y: number) {
+async function placeNow(design: Picked, x: number, y: number) {
   if (state.data && state.data.page !== state.data.pages) await goTo(state.data.pages);
   const d = state.data;
   if (!d) return;
+  const top = design.top.trim();
+  const bottom = design.bottom.trim();
+  if (!top) return say("Give your stamp some words first.");
   const rot = Math.round(rand(-16, 16));
   const temp = -Date.now();
-  const stamp: PlacedStamp = { id: temp, kind, country: d.country, x, y, rot };
+  const p = PRESETS.find((x) => x.id === design.preset);
+  const kind = p && p.top === top && withCountry(p.bottom, d.country) === bottom ? p.id : "custom";
+  const stamp: PlacedStamp = { id: temp, kind, shape: design.shape, color: design.color, top, bottom, country: d.country, x, y, rot };
   const before = d;
   set({
     picked: null, msg: "", fresh: temp, noteOpen: true,
@@ -96,15 +113,19 @@ async function placeNow(kind: StampKind, x: number, y: number) {
     },
   });
   try {
-    const r = await post({ type: "stamp", kind, x, y, rot });
-    const res = await r.json();
-    if (!r.ok || !res.id) throw new Error();
+    const r = await post({ type: "stamp", preset: design.preset, shape: design.shape, color: design.color, top, bottom, x, y, rot });
+    const res = await r.json().catch(() => ({}));
+    if (!r.ok || !res.id) {
+      // Put the design back so they can change the words.
+      set({ data: before, mine: null, noteOpen: false, picked: design });
+      return say(REFUSED[res.reason] ?? (r.status === 429 ? "That's enough stamps for today. Thanks!" : "That didn't save. Try again in a bit."), true);
+    }
     const mine = { kind, id: res.id, token: res.token, at: Date.now() };
     save(mine);
     const cur = state.data!;
     set({ mine, fresh: res.id, data: { ...cur, stamps: cur.stamps.map((s) => (s.id === temp ? { ...s, id: res.id } : s)) } });
   } catch {
-    set({ data: before, mine: null, noteOpen: false });
+    set({ data: before, mine: null, noteOpen: false, picked: design });
     say("That didn't save. Try again in a bit.");
   }
 }
@@ -123,8 +144,8 @@ async function undo() {
       mine: null, noteOpen: false, fresh: null,
       data: { ...d, counts: { ...d.counts, [m.kind]: Math.max(0, (d.counts[m.kind] ?? 1) - 1) }, stamps },
     });
-    // That was the only stamp on a fresh page: go back to the one before.
     say("Stamp removed. Pick again.");
+    // That was the only stamp on a fresh page: go back to the one before.
     if (!stamps.length && d.pages > 1 && d.page === d.pages) goTo(d.pages - 1);
   } catch {
     say("Too late to undo, it's dry now.");
@@ -141,16 +162,47 @@ function useGuestbook() {
   return s;
 }
 
-/* ---------- pieces ---------- */
+/* ---------- the stamp itself, drawn in SVG so any shape, ink and words work ---------- */
 
-function Ink({ kind, country, className = "" }: { kind: StampKind; country?: string | null; className?: string }) {
-  const s = STAMPS[kind];
-  const small = kind === "hi" ? (country ? `from ${country}` : s.small) : s.small;
+function Outline({ shape }: { shape: Shape }) {
+  switch (shape) {
+    case "circle":
+      return <><circle cx="60" cy="50" r="45" strokeWidth="3.2" /><circle cx="60" cy="50" r="39" strokeWidth="1.2" /></>;
+    case "rect":
+      return <><rect x="5" y="13" width="110" height="74" rx="7" strokeWidth="3.2" /><rect x="11" y="19" width="98" height="62" rx="3" strokeWidth="1.2" /></>;
+    case "oval":
+      return <><ellipse cx="60" cy="50" rx="56" ry="40" strokeWidth="3.2" /><ellipse cx="60" cy="50" rx="50" ry="34" strokeWidth="1.2" /></>;
+    case "hex":
+      return <><polygon points="4,50 31,8 89,8 116,50 89,92 31,92" strokeWidth="3.2" /><polygon points="12,50 35,15 85,15 108,50 85,85 35,85" strokeWidth="1.2" /></>;
+    case "ticket":
+      return (
+        <>
+          <path d="M6 14 H114 V38 A12 12 0 0 0 114 62 V86 H6 V62 A12 12 0 0 0 6 38 Z" strokeWidth="3.2" />
+          <rect x="22" y="21" width="76" height="58" rx="2" strokeWidth="1.2" strokeDasharray="4 3" />
+        </>
+      );
+  }
+}
+
+/** Width the words can use inside each shape. */
+const ROOM: Record<Shape, number> = { circle: 60, rect: 84, oval: 76, hex: 66, ticket: 62 };
+
+function Stamp({ design, className = "" }: { design: Design; className?: string }) {
+  const room = ROOM[design.shape];
+  const top = design.top || " ";
+  const topSize = Math.min(21, room / (0.54 * Math.max(top.length, 1)));
+  const bottomSize = Math.min(11, room / (0.56 * Math.max(design.bottom.length, 1)));
+  const color = INKS[design.color];
   return (
-    <span className={`gb-ink gb-${kind} ${className}`} aria-hidden="true">
-      <b>{s.big}</b>
-      <small>{small}</small>
-    </span>
+    <svg className={`gb-stamp ${className}`} viewBox="0 0 120 100" aria-hidden="true">
+      <g fill="none" stroke={color}><Outline shape={design.shape} /></g>
+      <g fill={color} textAnchor="middle">
+        <text x="60" y={design.bottom ? 51 : 57} fontSize={topSize} style={{ fontFamily: "var(--font-gloock), Georgia, serif" }}>{top}</text>
+        {design.bottom && (
+          <text x="60" y="66" fontSize={bottomSize} style={{ fontFamily: "var(--font-elite), monospace" }}>{design.bottom}</text>
+        )}
+      </g>
+    </svg>
   );
 }
 
@@ -171,10 +223,46 @@ function ago(iso: string) {
   return new Date(iso).toLocaleDateString("en-GB", { month: "short", year: "numeric" });
 }
 
+/* ---------- left page: choose a design, then change it ---------- */
+
+function Designer({ picked, country }: { picked: Picked; country: string | null }) {
+  return (
+    <div className="gb-designer">
+      <Stamp design={picked} className="gb-preview" />
+      <div className="gb-controls">
+        <div className="gb-row" role="group" aria-label="Shape">
+          {SHAPES.map((s) => (
+            <button key={s} type="button" className={`gb-shape${picked.shape === s ? " on" : ""}`} aria-pressed={picked.shape === s}
+              title={SHAPE_LABELS[s]} aria-label={SHAPE_LABELS[s]} onClick={() => edit({ shape: s })}>
+              <svg viewBox="0 0 120 100" aria-hidden="true"><g fill="none" stroke="currentColor"><Outline shape={s} /></g></svg>
+            </button>
+          ))}
+        </div>
+        <div className="gb-row" role="group" aria-label="Ink colour">
+          {INK_NAMES.map((c) => (
+            <button key={c} type="button" className={`gb-swatch${picked.color === c ? " on" : ""}`} aria-pressed={picked.color === c}
+              aria-label={`${c} ink`} style={{ background: INKS[c] }} onClick={() => edit({ color: c })} />
+          ))}
+        </div>
+        <label className="gb-text">
+          <span>Big words <i>{picked.top.length}/{TOP_MAX}</i></span>
+          <input value={picked.top} maxLength={TOP_MAX} onChange={(e) => edit({ top: e.target.value })} placeholder="Hello" />
+        </label>
+        <label className="gb-text">
+          <span>Small words <i>{picked.bottom.length}/{BOTTOM_MAX}</i></span>
+          <input value={picked.bottom} maxLength={BOTTOM_MAX} onChange={(e) => edit({ bottom: e.target.value })}
+            placeholder={country ? `from ${country}` : "from afar"} />
+        </label>
+      </div>
+    </div>
+  );
+}
+
 function NoteForm() {
   const [name, setName] = useState("");
   const [body, setBody] = useState("");
-  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  const [status, setStatus] = useState<"idle" | "sending" | "posted" | "held" | "error">("idle");
+  const [error, setError] = useState("");
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -183,13 +271,21 @@ function NoteForm() {
     const website = (new FormData(e.currentTarget).get("website") as string) || "";
     try {
       const r = await post({ type: "note", name, body, website });
-      setStatus(r.ok ? "sent" : "error");
+      const res = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        setError(REFUSED[res.reason] ?? (r.status === 429 ? "That's enough notes for today. Thanks!" : "That didn't save. Try again in a bit."));
+        return setStatus("error");
+      }
+      setStatus(res.posted ? "posted" : "held");
+      if (res.posted && state.data) goTo(state.data.page);
     } catch {
+      setError("That didn't save. Try again in a bit.");
       setStatus("error");
     }
   }
 
-  if (status === "sent") return <p className="gb-thanks">Signed. Your note shows here once I&apos;ve read it.</p>;
+  if (status === "posted") return <p className="gb-thanks">Signed! Your note is in the book.</p>;
+  if (status === "held") return <p className="gb-thanks">Thanks! Your note shows once I&apos;ve read it.</p>;
 
   return (
     <form className="gb-form" onSubmit={submit}>
@@ -210,16 +306,17 @@ function NoteForm() {
       <div className="gb-form-row">
         <button type="submit" className="pill" disabled={status === "sending"}>{status === "sending" ? "Signing…" : "Sign the book"}</button>
         <button type="button" className="gb-link" onClick={() => set({ noteOpen: false })}>Not now</button>
-        <small>{status === "error" ? "That didn't save. Try again in a bit." : "Shown after I read it"}</small>
+        <small>{status === "error" ? error : "Kind notes show up right away"}</small>
       </div>
     </form>
   );
 }
 
 /** The right page's stamp area. While a stamp is picked, it follows the pointer and lands where you let go. */
-function StampZone({ data, picked, fresh }: { data: GuestbookData; picked: StampKind | null; fresh: number | null }) {
+function StampZone({ data, picked, fresh }: { data: GuestbookData; picked: Picked | null; fresh: number | null }) {
   const ref = useRef<HTMLDivElement>(null);
   const [ghost, setGhost] = useState<{ x: number; y: number } | null>(null);
+  const armed = !!picked && !!picked.top.trim();
 
   const at = (e: PointerEvent) => {
     const r = ref.current!.getBoundingClientRect();
@@ -232,26 +329,26 @@ function StampZone({ data, picked, fresh }: { data: GuestbookData; picked: Stamp
   return (
     <div
       ref={ref}
-      className={`gb-zone${picked ? " armed" : ""}`}
-      onPointerMove={picked ? (e) => setGhost(at(e)) : undefined}
-      onPointerDown={picked ? (e) => setGhost(at(e)) : undefined}
+      className={`gb-zone${armed ? " armed" : ""}`}
+      onPointerMove={armed ? (e) => setGhost(at(e)) : undefined}
+      onPointerDown={armed ? (e) => setGhost(at(e)) : undefined}
       onPointerLeave={() => setGhost(null)}
-      onPointerUp={picked ? (e) => { const p = at(e); setGhost(null); place(picked, p.x, p.y); } : undefined}
+      onPointerUp={armed ? (e) => { const p = at(e); setGhost(null); place(p.x, p.y); } : undefined}
     >
-      {data.stamps.length === 0 && !picked && <p className="gb-zone-empty">The first stamp goes here.</p>}
-      {picked && !ghost && <p className="gb-zone-hint">Drag or tap to press your stamp here</p>}
+      {data.stamps.length === 0 && !armed && <p className="gb-zone-empty">The first stamp goes here.</p>}
+      {armed && !ghost && <p className="gb-zone-hint">Drag or tap to press your stamp here</p>}
       {data.stamps.map((s) => {
         const p = spot(s);
         return (
           <span key={s.id} className={`gb-placed${s.id === fresh ? " gb-new" : ""}`}
             style={{ left: `${p.x}%`, top: `${p.y}%`, ["--r" as string]: `${p.rot}deg` }}>
-            <Ink kind={s.kind} country={s.country} />
+            <Stamp design={designOf(s)} />
           </span>
         );
       })}
-      {picked && ghost && (
+      {armed && ghost && (
         <span className="gb-placed gb-ghost" style={{ left: `${ghost.x}%`, top: `${ghost.y}%`, ["--r" as string]: "0deg" }}>
-          <Ink kind={picked} country={data.country} />
+          <Stamp design={picked!} />
         </span>
       )}
     </div>
@@ -264,14 +361,15 @@ export default function Guestbook() {
   const { data, failed, mine, picked, noteOpen, fresh, msg } = useGuestbook();
   if (failed) return null;
 
-  const total = data ? STAMP_KINDS.reduce((n, k) => n + (data.counts[k] ?? 0), 0) : 0;
+  const n = data ? total(data) : 0;
+  const country = data?.country ?? null;
 
   const actions = (
     <div className="gb-actions">
       {picked && (
         <>
-          <button type="button" className="gb-link" onClick={() => place(picked)}>Place it for me</button>
-          <button type="button" className="gb-link" onClick={() => set({ picked: null })}>Cancel</button>
+          <button type="button" className="gb-link" onClick={() => place()}>Place it for me</button>
+          <button type="button" className="gb-link" onClick={() => set({ picked: null, msg: "" })}>Cancel</button>
         </>
       )}
       {mine && canUndo(mine) && <button type="button" className="gb-link" onClick={undo}>Wrong stamp? Undo</button>}
@@ -280,8 +378,8 @@ export default function Guestbook() {
     </div>
   );
 
-  let sub = "Pick a stamp, then press it onto the page.";
-  if (picked) sub = "Now drag or tap it onto the right page.";
+  let sub = "Pick a design, or make your own.";
+  if (picked) sub = "Change it if you like, then drag or tap it onto the page.";
   if (mine) sub = "Stamped. Thanks! One stamp a day.";
 
   return (
@@ -294,33 +392,35 @@ export default function Guestbook() {
         <div className="gb-leaf gb-left">
           <h4>Leave a stamp</h4>
           <p className="gb-sub">{sub}</p>
-          <div className="gb-picker">
-            {STAMP_KINDS.map((k) => {
-              const n = data?.counts[k] ?? 0;
-              const on = mine?.kind === k || picked === k;
-              return (
-                <button key={k} type="button" className={`gb-pick${on ? " on" : ""}`} disabled={!data || !!mine}
-                  aria-pressed={on} onClick={() => pick(k)}>
-                  <Ink kind={k} country={data?.country} />
-                  <span className="gb-lbl">{STAMPS[k].label}</span>
-                  <span className="gb-cnt">{data ? `${n} ${n === 1 ? "stamp" : "stamps"}${mine?.kind === k ? ", incl. yours" : ""}` : "…"}</span>
+
+          {!mine && !picked && (
+            <div className="gb-gallery" role="list">
+              <button type="button" className="gb-tile gb-own" role="listitem"
+                onClick={() => pick({ shape: "circle", color: "wine", top: "", bottom: country ? `from ${country}` : "" })}>
+                <span>+</span>Make your own
+              </button>
+              {PRESETS.map((p) => (
+                <button key={p.id} type="button" className="gb-tile" role="listitem" disabled={!data}
+                  aria-label={`${p.top} ${withCountry(p.bottom, country)}`}
+                  onClick={() => pick({ ...p, bottom: withCountry(p.bottom, country), preset: p.id })}>
+                  <Stamp design={{ ...p, bottom: withCountry(p.bottom, country) }} />
                 </button>
-              );
-            })}
-          </div>
+              ))}
+            </div>
+          )}
+          {picked && !mine && <Designer picked={picked} country={country} />}
 
           <div className="gb-desk-only">{actions}</div>
-
           <p className="gb-tally">
-            {data ? `${total} ${total === 1 ? "stamp" : "stamps"}${data.countries ? ` from ${data.countries} ${data.countries === 1 ? "country" : "countries"}` : ""}` : ""}
+            {data ? `${n} ${n === 1 ? "stamp" : "stamps"}${data.countries ? ` from ${data.countries} ${data.countries === 1 ? "country" : "countries"}` : ""}` : ""}
           </p>
           {mine && noteOpen && <div className="gb-desk-only"><NoteForm /></div>}
         </div>
 
         <div className="gb-leaf gb-right">
           <h4>Signed by visitors</h4>
-          <p className="gb-sub">Newest notes first. Notes appear after I read them.</p>
-          {data && <StampZone data={data} picked={picked} fresh={fresh} />}
+          <p className="gb-sub">Newest notes first.</p>
+          {data && <StampZone data={data} picked={mine ? null : picked} fresh={fresh} />}
           {data && data.pages > 1 && (
             <nav className="gb-pages" aria-label="Guestbook pages">
               <button type="button" className="gb-link" disabled={data.page <= 1 || !!picked} onClick={() => goTo(data.page - 1)}>← Older</button>
@@ -335,10 +435,10 @@ export default function Guestbook() {
           </div>
           {data && (data.notes.length ? (
             <ul className="gb-notes">
-              {data.notes.slice(0, 8).map((n, i) => (
+              {data.notes.slice(0, 8).map((note, i) => (
                 <li key={i} style={{ ["--r" as string]: `${i % 2 ? 0.8 : -0.8}deg` }}>
-                  <p>{n.body}</p>
-                  <small>{[n.name, n.country, ago(n.at)].filter(Boolean).join(", ")}</small>
+                  <p>{note.body}</p>
+                  <small>{[note.name, note.country, ago(note.at)].filter(Boolean).join(", ")}</small>
                 </li>
               ))}
             </ul>
@@ -361,12 +461,12 @@ function openBook() {
 export function GuestChips() {
   const { data, failed, mine } = useGuestbook();
   if (failed) return null;
-  const total = data ? STAMP_KINDS.reduce((n, k) => n + (data.counts[k] ?? 0), 0) : 0;
+  const n = data ? total(data) : 0;
   return (
     <div className="gb-home">
       <p>
         <b>{mine ? "You signed today. Thanks!" : "Passing through?"}</b>
-        <span>{total ? `${total} ${total === 1 ? "visitor has" : "visitors have"} left a stamp` : "Be the first to leave a stamp"}</span>
+        <span>{n ? `${n} ${n === 1 ? "visitor has" : "visitors have"} left a stamp` : "Be the first to leave a stamp"}</span>
       </p>
       <button type="button" className="pill" onClick={openBook}>{mine ? "See the guestbook" : "Sign my guestbook"}</button>
     </div>
