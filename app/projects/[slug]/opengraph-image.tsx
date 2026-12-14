@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import { projects, getProject } from "@/data/projects";
 import { site } from "@/data/site";
+import OgLogo from "@/lib/OgLogo";
 import { ogBadgeStyle, ogColors, ogContainerStyle, ogSize } from "@/lib/og";
 
 // Without this export the image route falls back to request-time rendering.
@@ -38,7 +39,8 @@ export default function ProjectOpengraphImage({
           >
             {project ? project.category : site.role}
           </span>
-          <span style={{ fontSize: 26, color: ogColors.inkSoft }}>
+          <span style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 26, color: ogColors.inkSoft }}>
+            <OgLogo size={48} />
             {site.domain}
           </span>
         </div>
