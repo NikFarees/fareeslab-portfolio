@@ -18,8 +18,9 @@ type State = {
   noteOpen: boolean;
   fresh: number | null; // id of the stamp that just landed, for the press animation
   msg: string;
+  slip: number | null; // stamp whose note is open
 };
-const EMPTY: State = { data: null, failed: false, mine: null, picked: null, noteOpen: false, fresh: null, msg: "" };
+const EMPTY: State = { data: null, failed: false, mine: null, picked: null, noteOpen: false, fresh: null, msg: "", slip: null };
 let state: State = EMPTY;
 const subs = new Set<() => void>();
 const set = (s: Partial<State>) => { state = { ...state, ...s }; subs.forEach((f) => f()); };
@@ -305,14 +306,18 @@ function NoteForm() {
     setStatus("sending");
     const website = (new FormData(e.currentTarget).get("website") as string) || "";
     try {
-      const r = await post({ type: "note", name, body, website });
+      const m = state.mine;
+      const r = await post({ type: "note", name, body, website, ...(m?.id && m.token ? { stamp: m.id, token: m.token } : {}) });
       const res = await r.json().catch(() => ({}));
       if (!r.ok) {
         setError(refusal(res, r.status, "That's enough notes for today. Thanks!"));
         return setStatus("error");
       }
       setStatus(res.posted ? "posted" : "held");
-      if (res.posted && state.data) goTo(state.data.page);
+      if (res.posted && state.data) {
+        await goTo(state.data.page);
+        if (m?.id) set({ slip: m.id });
+      }
     } catch {
       setError("That didn't save. Try again in a bit.");
       setStatus("error");
@@ -348,7 +353,7 @@ function NoteForm() {
 }
 
 /** The right page's stamp area. While a stamp is picked, it follows the pointer and lands where you let go. */
-function StampZone({ data, picked, fresh }: { data: GuestbookData; picked: Picked | null; fresh: number | null }) {
+function StampZone({ data, picked, fresh, slip }: { data: GuestbookData; picked: Picked | null; fresh: number | null; slip: number | null }) {
   const ref = useRef<HTMLDivElement>(null);
   const [ghost, setGhost] = useState<{ x: number; y: number } | null>(null);
   const armed = !!picked && !!picked.top.trim();
@@ -369,15 +374,33 @@ function StampZone({ data, picked, fresh }: { data: GuestbookData; picked: Picke
       onPointerDown={armed ? (e) => setGhost(at(e)) : undefined}
       onPointerLeave={() => setGhost(null)}
       onPointerUp={armed ? (e) => { const p = at(e); setGhost(null); place(p.x, p.y); } : undefined}
+      onClick={armed ? undefined : () => slip !== null && set({ slip: null })}
     >
       {data.stamps.length === 0 && !armed && <p className="gb-zone-empty">The first stamp goes here.</p>}
       {armed && !ghost && <p className="gb-zone-hint">Drag or tap to press your stamp here</p>}
       {data.stamps.map((s) => {
         const p = spot(s);
+        const style = { left: `${p.x}%`, top: `${p.y}%`, ["--r" as string]: `${p.rot}deg` };
+        if (!s.note) {
+          return (
+            <span key={s.id} className={`gb-placed${s.id === fresh ? " gb-new" : ""}`} style={style}>
+              <Stamp design={designOf(s)} />
+            </span>
+          );
+        }
+        // A stamp with a note has a folded corner; hover or tap opens the slip.
+        const open = slip === s.id;
+        const d = designOf(s);
         return (
-          <span key={s.id} className={`gb-placed${s.id === fresh ? " gb-new" : ""}`}
-            style={{ left: `${p.x}%`, top: `${p.y}%`, ["--r" as string]: `${p.rot}deg` }}>
-            <Stamp design={designOf(s)} />
+          <span key={s.id} className={`gb-placed gb-noted${s.id === fresh ? " gb-new" : ""}${open ? " open" : ""}${p.y > 58 ? " up" : ""}${p.x < 28 ? " l" : p.x > 72 ? " r" : ""}`} style={style}>
+            <button type="button" className="gb-fold" aria-expanded={open} aria-label={`${d.top} stamp. Note from ${s.note.name}`}
+              onClick={(e) => { e.stopPropagation(); set({ slip: open ? null : s.id }); }}>
+              <Stamp design={d} />
+            </button>
+            <span className="gb-slip" role="note">
+              <q>{s.note.body}</q>
+              <small>{[s.note.name, s.country, ago(s.note.at)].filter(Boolean).join(", ")}</small>
+            </span>
           </span>
         );
       })}
@@ -393,8 +416,10 @@ function StampZone({ data, picked, fresh }: { data: GuestbookData; picked: Picke
 /* ---------- the book (desktop spread, one page per screen on phones) ---------- */
 
 export default function Guestbook() {
-  const { data, failed, mine, picked, noteOpen, fresh, msg } = useGuestbook();
+  const { data, failed, mine, picked, noteOpen, fresh, msg, slip } = useGuestbook();
+  const [allNotes, setAllNotes] = useState(false);
   if (failed) return null;
+  const onPage = new Set(data?.stamps.filter((s) => s.note).map((s) => s.id));
 
   const n = data ? total(data) : 0;
   const country = data?.country ?? null;
@@ -454,8 +479,8 @@ export default function Guestbook() {
 
         <div className="gb-leaf gb-right">
           <h4>Signed by visitors</h4>
-          <p className="gb-sub">Newest notes first.</p>
-          {data && <StampZone data={data} picked={mine ? null : picked} fresh={fresh} />}
+          <p className="gb-sub">Stamps with a folded corner have a note. Tap one to read it.</p>
+          {data && <StampZone data={data} picked={mine ? null : picked} fresh={fresh} slip={slip} />}
           {data && data.pages > 1 && (
             <nav className="gb-pages" aria-label="Guestbook pages">
               <button type="button" className="gb-link" disabled={data.page <= 1 || !!picked} onClick={() => goTo(data.page - 1)}>← Older</button>
@@ -469,14 +494,32 @@ export default function Guestbook() {
             {mine && noteOpen && <NoteForm />}
           </div>
           {data && (data.notes.length ? (
-            <ul className="gb-notes">
-              {data.notes.slice(0, 8).map((note, i) => (
-                <li key={i} style={{ ["--r" as string]: `${i % 2 ? 0.8 : -0.8}deg` }}>
-                  <p>{note.body}</p>
-                  <small>{[note.name, note.country, ago(note.at)].filter(Boolean).join(", ")}</small>
-                </li>
-              ))}
-            </ul>
+            <div className="gb-latest">
+              <h5>Latest notes</h5>
+              <ul className="gb-notes">
+                {data.notes.slice(0, allNotes ? 24 : 3).map((note, i) => {
+                  const pinned = note.stamp != null && onPage.has(note.stamp);
+                  const text = (
+                    <>
+                      <p>{note.body}</p>
+                      <small>{[note.name, note.country, ago(note.at)].filter(Boolean).join(", ")}</small>
+                    </>
+                  );
+                  return (
+                    <li key={i} style={{ ["--r" as string]: `${i % 2 ? 0.8 : -0.8}deg` }}>
+                      {pinned ? (
+                        <button type="button" className="gb-note-link" onClick={() => set({ slip: note.stamp!, fresh: note.stamp! })}>{text}</button>
+                      ) : text}
+                    </li>
+                  );
+                })}
+              </ul>
+              {data.notes.length > 3 && (
+                <button type="button" className="gb-link" onClick={() => setAllNotes(!allNotes)}>
+                  {allNotes ? "Show fewer" : `See all ${data.notes.length} notes`}
+                </button>
+              )}
+            </div>
           ) : (
             <p className="gb-empty">No notes yet. Stamp the book and be the first to sign it.</p>
           ))}
