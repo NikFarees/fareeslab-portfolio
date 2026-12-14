@@ -67,7 +67,7 @@ export default function Home() {
 
       <div className="wrap">
         <header className="bar">
-          <a className="me" href="#top">Nik Farees</a>
+          <a className="me" href="#top"><img className="me-logo" src="/brand/logo-maroon.svg" alt="" width={38} height={38} />Nik Farees</a>
           <nav aria-label="Main">
             <a href="#work">Work</a>
             <a href="#achievements">Achievements</a>
@@ -101,7 +101,7 @@ export default function Home() {
           <section className="ma-home" data-panel="home" aria-label="Home">
             <div className="ma-appbar">
               <p className="ma-who">Nik Farees<small>Software engineer, Kuala Lumpur</small></p>
-              <span className="ma-avatar" aria-hidden="true">NF</span>
+              <img className="ma-avatar" src="/brand/logo-seal.svg" alt="" width={42} height={42} />
             </div>
             <div className="ma-pass">
               <div className="ma-pass-main">
