@@ -46,7 +46,7 @@ html[data-app] .ma-tabbar {
 .ma-appbar { display: flex; justify-content: space-between; align-items: center; }
 .ma-who { font-family: var(--font-gloock), Georgia, serif; font-size: 24px; line-height: 1.1; }
 .ma-who small { display: block; font-family: var(--font-hanken), system-ui, sans-serif; font-size: 13px; color: var(--soft); margin-top: 3px; }
-.ma-avatar { width: 42px; height: 42px; border-radius: 50%; background: var(--oxblood); color: var(--gold); font-family: var(--font-gloock), Georgia, serif; font-size: 16px; display: grid; place-items: center; }
+.ma-avatar { width: 42px; height: 42px; border-radius: 50%; display: block; }
 .ma-pass { display: grid; grid-template-columns: minmax(0, 1fr) 96px; margin-top: 18px; filter: drop-shadow(0 16px 20px rgba(60, 20, 25, .25)); }
 .ma-pass-main { background: #FBF5E8; border-radius: 16px 0 0 16px; overflow: hidden; }
 .ma-band { background: var(--wine); color: var(--paper); padding: 9px 14px; display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; }
