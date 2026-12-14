@@ -8,7 +8,7 @@ import {
 
 /* ---------- one shared store, so the phone Home button and the book stay in step ---------- */
 
-type Mine = { kind: string; id?: number; token?: string; at: number };
+type Mine = { kind: string; id?: number; token?: string; at: number; design?: Picked };
 type Picked = Design & { preset?: string };
 type State = {
   data: GuestbookData | null;
@@ -37,6 +37,12 @@ const REFUSED: Record<string, string> = {
   spam: "Please leave out links, emails and phone numbers.",
   rude: "Please use appropriate words.",
   unsure: "Please use appropriate words.",
+  blocked: "Too many tries with bad words. Come back tomorrow.",
+};
+/** The refusal message, with a warning when the next bad try blocks them for the day. */
+const refusal = (res: { reason?: string; left?: number }, status: number, fallback: string) => {
+  const m = (res.reason && REFUSED[res.reason]) ?? (status === 429 ? fallback : "That didn't save. Try again in a bit.");
+  return res.left === 1 ? `${m} One more try like that and you're blocked for today.` : m;
 };
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -53,7 +59,7 @@ function load() {
   loading = true;
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) || "null");
-    if (saved?.day === today() && typeof saved.kind === "string") set({ mine: { kind: saved.kind, id: saved.id, token: saved.token, at: saved.at ?? 0 } });
+    if (saved?.day === today() && typeof saved.kind === "string") set({ mine: { kind: saved.kind, id: saved.id, token: saved.token, at: saved.at ?? 0, design: saved.design } });
   } catch { /* private mode */ }
   fetch("/api/guestbook")
     .then((r) => (r.ok ? r.json() : Promise.reject()))
@@ -120,9 +126,9 @@ async function placeNow(design: Picked, x: number, y: number) {
     if (!r.ok || !res.id) {
       // Put the design back so they can change the words.
       set({ data: before, mine: null, noteOpen: false, picked: design });
-      return say(REFUSED[res.reason] ?? (r.status === 429 ? "That's enough stamps for today. Thanks!" : "That didn't save. Try again in a bit."), true);
+      return say(refusal(res, r.status, "That's enough stamps for today. Thanks!"), true);
     }
-    const mine = { kind, id: res.id, token: res.token, at: Date.now() };
+    const mine = { kind, id: res.id, token: res.token, at: Date.now(), design };
     save(mine);
     const cur = state.data!;
     set({ mine, fresh: res.id, data: { ...cur, stamps: cur.stamps.map((s) => (s.id === temp ? { ...s, id: res.id } : s)) } });
@@ -138,11 +144,11 @@ async function placeChecked(design: Picked, stamp: PlacedStamp, top: string, bot
     const r = await post({ type: "stamp", preset: design.preset, shape: design.shape, color: design.color, top, bottom, x: stamp.x, y: stamp.y, rot: stamp.rot });
     const res = await r.json().catch(() => ({}));
     if (!r.ok || !res.id) {
-      return say(REFUSED[res.reason] ?? (r.status === 429 ? "That's enough stamps for today. Thanks!" : "That didn't save. Try again in a bit."), true);
+      return say(refusal(res, r.status, "That's enough stamps for today. Thanks!"), true);
     }
     const d = state.data!;
     const placed = { ...stamp, id: res.id };
-    const mine = { kind: "custom", id: res.id, token: res.token, at: Date.now() };
+    const mine = { kind: "custom", id: res.id, token: res.token, at: Date.now(), design };
     save(mine);
     set({
       picked: null, fresh: res.id, noteOpen: true, mine,
@@ -169,10 +175,11 @@ async function undo() {
     save(null);
     const stamps = d.stamps.filter((s) => s.id !== m.id);
     set({
-      mine: null, noteOpen: false, fresh: null,
+      // Back to the stamp they made, ready to move or change.
+      mine: null, noteOpen: false, fresh: null, picked: m.design ?? null,
       data: { ...d, counts: { ...d.counts, [m.kind]: Math.max(0, (d.counts[m.kind] ?? 1) - 1) }, stamps },
     });
-    say("Stamp removed. Pick again.");
+    say(m.design ? "Stamp lifted. Change it or press it somewhere else." : "Stamp removed. Pick again.");
     // That was the only stamp on a fresh page: go back to the one before.
     if (!stamps.length && d.pages > 1 && d.page === d.pages) goTo(d.pages - 1);
   } catch {
@@ -301,7 +308,7 @@ function NoteForm() {
       const r = await post({ type: "note", name, body, website });
       const res = await r.json().catch(() => ({}));
       if (!r.ok) {
-        setError(REFUSED[res.reason] ?? (r.status === 429 ? "That's enough notes for today. Thanks!" : "That didn't save. Try again in a bit."));
+        setError(refusal(res, r.status, "That's enough notes for today. Thanks!"));
         return setStatus("error");
       }
       setStatus(res.posted ? "posted" : "held");

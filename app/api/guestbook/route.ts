@@ -73,7 +73,19 @@ export async function POST(req: NextRequest) {
   };
   const refuse = (reason: string) => NextResponse.json({ ok: false, reason }, { status: 422 });
 
+  // Three refused tries in a day and that IP is done for the day.
+  const ip = ipHash(req);
+  const STRIKES = 3;
+  const blocked = () => NextResponse.json({ ok: false, reason: "blocked" }, { status: 403 });
+  const strikeOut = async () => ip && (await call("gb_strike", { p_secret: secret, p_ip_hash: ip })) >= STRIKES;
+  const strike = async (reason: string) => {
+    const n = ip ? Number(await call("gb_strike", { p_secret: secret, p_ip_hash: ip, p_add: true })) : 0;
+    return n >= STRIKES ? blocked() : NextResponse.json({ ok: false, reason, left: Math.max(0, STRIKES - n) }, { status: 422 });
+  };
+
   try {
+    if ((body.type === "stamp" || body.type === "note") && (await strikeOut())) return blocked();
+
     if (body.type === "stamp") {
       if (!isShape(body.shape) || !isInk(body.color)) return NextResponse.json({ ok: false }, { status: 400 });
       const top = clean(body.top, TOP_MAX);
@@ -85,12 +97,12 @@ export async function POST(req: NextRequest) {
       const isPreset = !!preset && preset.top === top && withCountry(preset.bottom, cc) === bottom;
       if (!isPreset) {
         const m = await moderate(`${top} / ${bottom}`, "text for a rubber stamp (two short lines)");
-        if (m.verdict === "block") return refuse(m.reason ?? "rude");
+        if (m.verdict === "block") return strike(m.reason ?? "rude");
         if (m.verdict === "review" && m.ai) return refuse("unsure");
       }
       const out = await call("gb_place", {
         p_secret: secret, p_kind: isPreset ? preset!.id : "custom", p_shape: body.shape, p_color: body.color, p_top: top, p_bottom: bottom,
-        p_country: cc, p_ip_hash: ipHash(req), p_x: num(body.x, 0, 100), p_y: num(body.y, 0, 100), p_rot: num(body.rot, -30, 30, true),
+        p_country: cc, p_ip_hash: ip, p_x: num(body.x, 0, 100), p_y: num(body.y, 0, 100), p_rot: num(body.rot, -30, 30, true),
       });
       // { id, token } back to this visitor only, so they can undo within a few minutes.
       if (!out?.id) return NextResponse.json({ ok: false }, { status: 429 });
@@ -111,10 +123,11 @@ export async function POST(req: NextRequest) {
       const text = clean(body.body, NOTE_MAX);
       if (!name || !text) return NextResponse.json({ ok: false }, { status: 400 });
       const m = await moderate(`${name}: ${text}`, "guestbook note (a first name, then one line)");
-      if (m.verdict === "block") return refuse(m.reason ?? "rude");
-      const posted = m.verdict === "allow";
+      if (m.verdict === "block") return strike(m.reason ?? "rude");
+      // Passed the word filter: post it, unless Gemini read it and wasn't sure.
+      const posted = m.verdict === "allow" || !m.ai;
       const ok = (await call("gb_note", {
-        p_secret: secret, p_name: name, p_body: text, p_country: country(req), p_ip_hash: ipHash(req), p_approved: posted,
+        p_secret: secret, p_name: name, p_body: text, p_country: country(req), p_ip_hash: ip, p_approved: posted,
       })) === true;
       if (ok && posted) revalidateTag(TAG);
       return NextResponse.json({ ok, posted }, { status: ok ? 200 : 429 });
