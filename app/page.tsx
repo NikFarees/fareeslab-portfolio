@@ -1,11 +1,13 @@
 import "./traveler.css";
 import "./phone-app.css";
+import "./guestbook.css";
 import InkDefs from "@/components/traveler/InkDefs";
 import FlightPath from "@/components/traveler/FlightPath";
 import Passport, { type PassportProject } from "@/components/traveler/Passport";
 import Scrapbook from "@/components/traveler/Scrapbook";
 import Journal from "@/components/traveler/Journal";
 import Postcard from "@/components/traveler/Postcard";
+import Guestbook, { GuestChips } from "@/components/traveler/Guestbook";
 import Image from "next/image";
 import AppTabBar from "@/components/traveler/app/AppTabBar";
 import CaseDrawer, { type DrawerProject } from "@/components/traveler/app/CaseDrawer";
@@ -131,6 +133,7 @@ export default function Home() {
               <div><b>{passportProjects.length}</b><span>projects in the passport</span></div>
               <div><b>2nd</b><span>national agentic AI challenge</span></div>
             </div>
+            <GuestChips />
             <div className="ma-sect"><h2>Latest launch</h2><button type="button" data-case={latest.slug}>Open</button></div>
             <button type="button" className="ma-launch" data-case={latest.slug}>
               {latestImage && <Image src={latestImage} alt="" width={800} height={500} sizes="92vw" />}
@@ -203,6 +206,7 @@ export default function Home() {
             github={contact.github} githubLabel={contact.githubLabel} />
           <AppPostcard email={contact.email} linkedin={contact.linkedin} linkedinLabel={contact.linkedinLabel}
             github={contact.github} githubLabel={contact.githubLabel} />
+          <Guestbook />
         </div>
       </section>
       </main>

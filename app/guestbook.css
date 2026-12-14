@@ -1,0 +1,112 @@
+/* ---------------- guestbook (under the postcard) ---------------- */
+.gb { margin-top: 96px; }
+.gb-title { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin-bottom: 22px; }
+.gb-title h3 { font-family: var(--font-gloock), Georgia, serif; font-weight: 400; font-size: 44px; line-height: 1; color: var(--oxblood); }
+.gb-title p { color: var(--soft); font-size: 16px; }
+
+.gb-book { display: grid; grid-template-columns: 1fr 1fr; padding: 14px; border-radius: 16px; background: var(--leather);
+  box-shadow: 0 26px 40px -26px rgba(40, 8, 14, .7); }
+.gb-leaf { position: relative; padding: 26px 28px 28px; min-height: 520px; background: var(--paper);
+  background-image: repeating-linear-gradient(transparent 0 31px, rgba(86, 16, 32, .08) 31px 32px); }
+.gb-left { border-radius: 8px 2px 2px 8px; box-shadow: inset -16px 0 20px -16px rgba(0, 0, 0, .35); }
+.gb-right { border-radius: 2px 8px 8px 2px; box-shadow: inset 16px 0 20px -16px rgba(0, 0, 0, .35); }
+.gb-leaf h4 { font-family: var(--font-gloock), Georgia, serif; font-weight: 400; font-size: 27px; color: var(--oxblood); }
+.gb-sub { font-size: 14px; color: var(--soft); margin: 2px 0 18px; }
+
+/* the ink stamps */
+.gb-ink { --c: var(--wine); position: relative; display: grid; place-content: center; text-align: center; width: 96px; height: 96px;
+  border: 3px solid var(--c); border-radius: 50%; color: var(--c); font-family: var(--font-elite), monospace; font-size: 11px; line-height: 1.15;
+  opacity: .9; mix-blend-mode: multiply; }
+.gb-ink::before { content: ""; position: absolute; inset: 5px; border: 1.2px solid var(--c); border-radius: inherit; }
+.gb-ink b { display: block; font-family: var(--font-gloock), Georgia, serif; font-weight: 400; font-size: 18px; }
+.gb-ink small { font-size: inherit; }
+.gb-talk { --c: #1F5C5A; width: 112px; height: 80px; border-radius: 7px; }
+.gb-learned { --c: #23407A; width: 116px; height: 82px; border-radius: 50% / 44%; }
+.gb-hi { --c: #8A5A12; }
+
+/* picker */
+.gb-picker { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.gb-pick { display: grid; grid-template-rows: 104px auto auto; justify-items: center; align-items: center; gap: 4px; padding: 14px 10px 12px; border-radius: 12px; cursor: pointer;
+  font: inherit; color: var(--ink); background: rgba(255, 255, 255, .35); border: 1.5px dashed rgba(86, 16, 32, .3); }
+.gb-pick .gb-ink { transition: transform .25s ease, filter .25s ease; }
+.gb-pick:not(:disabled):hover .gb-ink, .gb-pick:not(:disabled):focus-visible .gb-ink { transform: translateY(-6px) scale(1.06); filter: drop-shadow(0 12px 8px rgba(0, 0, 0, .22)); }
+.gb-pick:focus-visible { outline: 2px solid var(--wine); outline-offset: 2px; }
+.gb-pick:disabled { cursor: default; }
+.gb-pick:disabled:not(.on) { opacity: .55; }
+.gb-pick.on { border-style: solid; border-color: var(--wine); background: rgba(126, 31, 51, .06); }
+.gb-lbl { font-size: 14px; font-weight: 600; }
+.gb-cnt { font-family: var(--font-elite), monospace; font-size: 12px; color: var(--soft); }
+.gb-tally { margin-top: 14px; font-family: var(--font-elite), monospace; font-size: 13px; color: var(--soft); min-height: 1.2em; }
+
+/* note form, opens after a stamp */
+.gb-form { margin-top: 18px; }
+.gb-thanks { font-family: var(--hand); font-size: 21px; color: var(--oxblood); margin: 16px 0 6px; }
+.gb-form label { display: block; margin-top: 8px; }
+.gb-form label span { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; color: var(--soft); }
+.gb-form label i { font-style: normal; font-weight: 400; font-family: var(--font-elite), monospace; }
+.gb-form input { width: 100%; padding: 6px 2px; font-family: var(--hand); font-size: 17px; color: #24315E; background: transparent;
+  border: 0; border-bottom: 1.5px solid rgba(86, 16, 32, .35); border-radius: 0; }
+.gb-form input:focus { outline: none; border-bottom-color: var(--wine); }
+.gb-form input::placeholder { color: rgba(110, 85, 82, .55); }
+.gb-hp { position: absolute !important; left: -9999px; width: 1px !important; height: 1px; opacity: 0; }
+.gb-form-row { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
+.gb-form-row .pill { border: 0; cursor: pointer; font: inherit; font-weight: 600; padding: 11px 20px; }
+.gb-form-row .pill:disabled { opacity: .7; }
+.gb-form-row small { font-family: var(--font-elite), monospace; font-size: 12px; color: var(--soft); }
+
+/* right page: latest stamps and notes */
+.gb-recent { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-bottom: 16px; }
+.gb-recent > span { transform: rotate(var(--r)); }
+.gb-recent .gb-ink { width: 70px; height: 70px; font-size: 8.5px; border-width: 2.5px; opacity: .78; }
+.gb-recent .gb-ink b { font-size: 13px; }
+.gb-recent .gb-talk { width: 82px; height: 60px; }
+.gb-recent .gb-learned { width: 86px; height: 62px; }
+.gb-notes { list-style: none; display: grid; gap: 14px; }
+.gb-notes li { transform: rotate(var(--r)); }
+.gb-notes p { font-family: var(--hand); font-size: 18px; line-height: 1.3; color: #24315E; }
+.gb-notes small { font-size: 12px; color: var(--soft); }
+.gb-empty { font-family: var(--hand); font-size: 18px; color: var(--soft); margin-top: 10px; }
+
+/* the one motion: the stamp press */
+@keyframes gb-thump {
+  0% { transform: translateY(-26px) scale(1.3); opacity: 0; }
+  55% { transform: translateY(0) scale(.92); opacity: 1; }
+  75% { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+.gb-press { animation: gb-thump .45s cubic-bezier(.3, .7, .4, 1); }
+.gb-new .gb-ink { animation: gb-thump .5s .1s cubic-bezier(.3, .7, .4, 1) backwards; }
+
+/* phone Home: stamp chips */
+.gb-chips { display: none; }
+html[data-app] .gb-chips { display: block; margin-top: 18px; padding: 14px; border-radius: 16px; border: 1.5px dashed rgba(86, 16, 32, .3); }
+.gb-chips p { display: flex; justify-content: space-between; font-size: 14px; font-weight: 700; margin-bottom: 10px; }
+.gb-chips p a { font-weight: 600; color: var(--wine); }
+.gb-chips div { display: flex; flex-wrap: wrap; gap: 8px; }
+.gb-chips button { display: inline-flex; align-items: center; gap: 5px; padding: 8px 12px; border-radius: 999px; cursor: pointer;
+  font: inherit; font-size: 13px; color: var(--ink); background: #FBF5E8; border: 1.5px solid rgba(86, 16, 32, .25); }
+.gb-dot { width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--c, var(--wine)); box-shadow: inset 0 0 0 1.5px #FBF5E8, inset 0 0 0 3px var(--c, var(--wine)); flex: none; }
+.gb-dot.gb-talk { --c: #1F5C5A; border-radius: 3px; } .gb-dot.gb-learned { --c: #23407A; } .gb-dot.gb-hi { --c: #8A5A12; }
+.gb-chips button.on .gb-dot { --c: var(--gold); box-shadow: inset 0 0 0 1.5px var(--oxblood), inset 0 0 0 3px var(--gold); }
+.gb-chips button i { font-style: normal; font-family: var(--font-elite), monospace; font-size: 11px; color: var(--soft); }
+.gb-chips button.on { background: var(--oxblood); border-color: var(--oxblood); color: var(--paper); }
+.gb-chips button.on i { color: var(--gold); }
+.gb-chips button:disabled:not(.on) { opacity: .55; cursor: default; }
+.gb-chips button:focus-visible { outline: 2px solid var(--wine); outline-offset: 2px; }
+
+@media (max-width: 760px) {
+  .gb { margin-top: 56px; }
+  .gb-title { display: block; }
+  .gb-title h3 { font-size: 36px; }
+  .gb-title p { margin-top: 6px; font-size: 15px; }
+  .gb-book { grid-template-columns: 1fr; gap: 10px; padding: 10px; }
+  .gb-leaf { min-height: 0; padding: 22px 18px; border-radius: 8px; box-shadow: none; }
+  .gb-picker { gap: 10px; }
+  .gb-pick { grid-template-rows: 88px auto auto; }
+  .gb-ink { transform: scale(.85); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gb-press, .gb-new .gb-ink { animation: none; }
+  .gb-pick .gb-ink { transition: none; }
+}
