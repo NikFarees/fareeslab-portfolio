@@ -42,7 +42,9 @@ export async function GET(req: NextRequest) {
   if (!BASE || !KEY) return NextResponse.json({ error: "Guestbook is not set up" }, { status: 503, headers: noStore });
   try {
     // Shared by every visitor for up to a minute; a new stamp or note clears it.
-    const res = await fetch(`${BASE}/rest/v1/rpc/guestbook`, { headers: headers(), next: { revalidate: 60, tags: [TAG] } });
+    const n = Number(req.nextUrl.searchParams.get("page"));
+    const page = Number.isInteger(n) && n >= 1 && n <= 100000 ? `?p_page=${n}` : "";
+    const res = await fetch(`${BASE}/rest/v1/rpc/guestbook_page${page}`, { headers: headers(), next: { revalidate: 60, tags: [TAG] } });
     if (!res.ok) throw new Error(String(res.status));
     const data = await res.json();
     return NextResponse.json({ ...data, country: country(req) }, { headers: noStore });

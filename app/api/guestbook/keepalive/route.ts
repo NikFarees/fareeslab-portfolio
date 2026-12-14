@@ -10,6 +10,6 @@ export async function GET() {
   const base = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_ANON_KEY;
   if (!base || !key) return NextResponse.json({ ok: false }, { status: 503 });
-  const res = await fetch(`${base}/rest/v1/rpc/guestbook`, { headers: { apikey: key }, cache: "no-store" });
+  const res = await fetch(`${base}/rest/v1/rpc/guestbook_page`, { headers: { apikey: key }, cache: "no-store" });
   return NextResponse.json({ ok: res.ok }, { status: res.ok ? 200 : 502 });
 }

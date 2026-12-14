@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type PointerEvent } from "react";
-import { NAME_MAX, NOTE_MAX, STAMPS, STAMP_KINDS, UNDO_MINUTES, type GuestbookData, type PlacedStamp, type StampKind } from "@/lib/guestbook";
+import { NAME_MAX, NOTE_MAX, PER_PAGE, STAMPS, STAMP_KINDS, UNDO_MINUTES, type GuestbookData, type PlacedStamp, type StampKind } from "@/lib/guestbook";
 
 /* ---------- one shared store, so the phone Home chips and the book stay in step ---------- */
 
@@ -43,12 +43,31 @@ function load() {
     .catch(() => set({ failed: true }));
 }
 
+/** Flip to another page of the book. Counts and notes come along fresh. */
+async function goTo(page: number) {
+  try {
+    const r = await fetch(`/api/guestbook?page=${page}`);
+    if (!r.ok) throw new Error();
+    set({ data: await r.json() });
+  } catch {
+    set({ msg: "Couldn't turn the page. Try again." });
+  }
+}
+
+/** Pick a stamp. New stamps always go on the newest page, so flip there first. */
+function pick(kind: StampKind) {
+  const d = state.data;
+  set({ picked: state.picked === kind ? null : kind, msg: "" });
+  if (d && d.page !== d.pages) goTo(d.pages);
+}
+
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
 /** Press a stamp onto the page at x/y (percent of the stamp area). No position means a random spot. */
 async function place(kind: StampKind, x = rand(10, 90), y = rand(14, 86)) {
+  if (!state.data || state.mine) return;
+  if (state.data.page !== state.data.pages) await goTo(state.data.pages);
   const d = state.data;
-  if (!d || state.mine) return;
   const rot = Math.round(rand(-16, 16));
   const temp = -Date.now();
   const stamp: PlacedStamp = { id: temp, kind, country: d.country, x, y, rot };
@@ -56,7 +75,12 @@ async function place(kind: StampKind, x = rand(10, 90), y = rand(14, 86)) {
   set({
     picked: null, msg: "", fresh: temp, noteOpen: true,
     mine: { kind, at: Date.now() },
-    data: { ...d, counts: { ...d.counts, [kind]: (d.counts[kind] ?? 0) + 1 }, recent: [stamp, ...d.recent] },
+    // A full page means this stamp starts a fresh one.
+    data: {
+      ...d,
+      counts: { ...d.counts, [kind]: (d.counts[kind] ?? 0) + 1 },
+      ...(d.stamps.length >= PER_PAGE ? { page: d.pages + 1, pages: d.pages + 1, stamps: [stamp] } : { stamps: [...d.stamps, stamp] }),
+    },
   });
   try {
     const r = await post({ type: "stamp", kind, x, y, rot });
@@ -65,7 +89,7 @@ async function place(kind: StampKind, x = rand(10, 90), y = rand(14, 86)) {
     const mine = { kind, id: res.id, token: res.token, at: Date.now() };
     save(mine);
     const cur = state.data!;
-    set({ mine, fresh: res.id, data: { ...cur, recent: cur.recent.map((s) => (s.id === temp ? { ...s, id: res.id } : s)) } });
+    set({ mine, fresh: res.id, data: { ...cur, stamps: cur.stamps.map((s) => (s.id === temp ? { ...s, id: res.id } : s)) } });
   } catch {
     set({ data: before, mine: null, noteOpen: false, msg: "That didn't save. Try again in a bit." });
   }
@@ -79,10 +103,13 @@ async function undo() {
     const r = await post({ type: "undo", id: m.id, token: m.token });
     if (!r.ok) throw new Error();
     save(null);
+    const stamps = d.stamps.filter((s) => s.id !== m.id);
     set({
       mine: null, noteOpen: false, fresh: null, msg: "Stamp removed. Pick again.",
-      data: { ...d, counts: { ...d.counts, [m.kind]: Math.max(0, (d.counts[m.kind] ?? 1) - 1) }, recent: d.recent.filter((s) => s.id !== m.id) },
+      data: { ...d, counts: { ...d.counts, [m.kind]: Math.max(0, (d.counts[m.kind] ?? 1) - 1) }, stamps },
     });
+    // That was the only stamp on a fresh page: go back to the one before.
+    if (!stamps.length && d.pages > 1 && d.page === d.pages) goTo(d.pages - 1);
   } catch {
     set({ msg: "Too late to undo, it's dry now." });
   }
@@ -193,9 +220,9 @@ function StampZone({ data, picked, fresh }: { data: GuestbookData; picked: Stamp
       onPointerLeave={() => setGhost(null)}
       onPointerUp={picked ? (e) => { const p = at(e); setGhost(null); place(picked, p.x, p.y); } : undefined}
     >
-      {data.recent.length === 0 && !picked && <p className="gb-zone-empty">The first stamp goes here.</p>}
+      {data.stamps.length === 0 && !picked && <p className="gb-zone-empty">The first stamp goes here.</p>}
       {picked && !ghost && <p className="gb-zone-hint">Drag or tap to press your stamp here</p>}
-      {data.recent.slice().reverse().map((s) => {
+      {data.stamps.map((s) => {
         const p = spot(s);
         return (
           <span key={s.id} className={`gb-placed${s.id === fresh ? " gb-new" : ""}`}
@@ -241,7 +268,7 @@ export default function Guestbook() {
               const on = mine?.kind === k || picked === k;
               return (
                 <button key={k} type="button" className={`gb-pick${on ? " on" : ""}`} disabled={!data || !!mine}
-                  aria-pressed={on} onClick={() => set({ picked: picked === k ? null : k, msg: "" })}>
+                  aria-pressed={on} onClick={() => pick(k)}>
                   <Ink kind={k} country={data?.country} />
                   <span className="gb-lbl">{STAMPS[k].label}</span>
                   <span className="gb-cnt">{data ? `${n} ${n === 1 ? "stamp" : "stamps"}${mine?.kind === k ? ", incl. yours" : ""}` : "…"}</span>
@@ -272,6 +299,13 @@ export default function Guestbook() {
           <h4>Signed by visitors</h4>
           <p className="gb-sub">Newest notes first. Notes appear after I read them.</p>
           {data && <StampZone data={data} picked={picked} fresh={fresh} />}
+          {data && data.pages > 1 && (
+            <nav className="gb-pages" aria-label="Guestbook pages">
+              <button type="button" className="gb-link" disabled={data.page <= 1 || !!picked} onClick={() => goTo(data.page - 1)}>← Older</button>
+              <span>Page {data.page} of {data.pages}</span>
+              <button type="button" className="gb-link" disabled={data.page >= data.pages} onClick={() => goTo(data.page + 1)}>Newer →</button>
+            </nav>
+          )}
           {data && (data.notes.length ? (
             <ul className="gb-notes">
               {data.notes.slice(0, 8).map((n, i) => (
