@@ -12,13 +12,17 @@ export const STAMPS: Record<StampKind, { big: string; small: string; label: stri
 
 export const NAME_MAX = 24;
 export const NOTE_MAX = 80;
+/** How long a visitor can take back their stamp. Matches remove_stamp in the database. */
+export const UNDO_MINUTES = 10;
+
+export type PlacedStamp = { id: number; kind: StampKind; country: string | null; x: number | null; y: number | null; rot: number | null };
 
 export type GuestNote = { name: string; body: string; country: string | null; at: string };
 
 export type GuestbookData = {
   counts: Partial<Record<StampKind, number>>;
   countries: number;
-  recent: { kind: StampKind; country: string | null }[];
+  recent: PlacedStamp[];
   notes: GuestNote[];
   /** The visitor's own country code, from the request. */
   country: string | null;

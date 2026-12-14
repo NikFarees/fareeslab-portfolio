@@ -25,6 +25,15 @@ function ipHash(req: NextRequest) {
   return createHash("sha256").update(`${process.env.GUESTBOOK_SALT ?? ""}|${day}|${ip}`).digest("hex").slice(0, 32);
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** A finite number clamped to a range, or null. */
+function num(v: unknown, min: number, max: number, int = false) {
+  if (typeof v !== "number" || !Number.isFinite(v)) return null;
+  const n = Math.min(max, Math.max(min, v));
+  return int ? Math.round(n) : Math.round(n * 10) / 10;
+}
+
 /** Strip control characters and squash whitespace. */
 const clean = (s: unknown, max: number) =>
   typeof s === "string" ? s.replace(/[\u0000-\u001F\u007F]/g, " ").replace(/\s+/g, " ").trim().slice(0, max) : "";
@@ -55,8 +64,11 @@ export async function POST(req: NextRequest) {
   let fn: string;
   let args: Record<string, unknown>;
   if (body.type === "stamp" && isStampKind(body.kind)) {
-    fn = "add_stamp";
-    args = { p_kind: body.kind, p_country: country(req), p_ip_hash: ipHash(req) };
+    fn = "place_stamp";
+    args = { p_kind: body.kind, p_country: country(req), p_ip_hash: ipHash(req), p_x: num(body.x, 0, 100), p_y: num(body.y, 0, 100), p_rot: num(body.rot, -30, 30, true) };
+  } else if (body.type === "undo" && Number.isInteger(body.id) && typeof body.token === "string" && UUID.test(body.token)) {
+    fn = "remove_stamp";
+    args = { p_id: body.id, p_token: body.token };
   } else if (body.type === "note") {
     // Bots fill the hidden field; tell them it worked and drop it.
     if (body.website) return NextResponse.json({ ok: true });
@@ -71,9 +83,16 @@ export async function POST(req: NextRequest) {
 
   try {
     const res = await fetch(`${BASE}/rest/v1/rpc/${fn}`, { method: "POST", headers: headers(), body: JSON.stringify(args), cache: "no-store" });
-    const ok = res.ok && (await res.json()) === true;
-    if (ok && fn === "add_stamp") revalidateTag(TAG);
-    return NextResponse.json({ ok }, { status: ok ? 200 : 429 });
+    const out = res.ok ? await res.json() : null;
+    if (fn === "place_stamp") {
+      // { id, token } back to this visitor only, so they can undo within a few minutes.
+      if (!out?.id) return NextResponse.json({ ok: false }, { status: 429 });
+      revalidateTag(TAG);
+      return NextResponse.json({ ok: true, id: out.id, token: out.token });
+    }
+    const ok = out === true;
+    if (ok && fn === "remove_stamp") revalidateTag(TAG);
+    return NextResponse.json({ ok }, { status: ok ? 200 : fn === "remove_stamp" ? 410 : 429 });
   } catch {
     return NextResponse.json({ ok: false }, { status: 502 });
   }
