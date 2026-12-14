@@ -15,6 +15,9 @@ export const NOTE_MAX = 80;
 /** How long a visitor can take back their stamp. Matches remove_stamp in the database. */
 export const UNDO_MINUTES = 10;
 
+/** Stamps per page of the book. Matches guestbook_page in the database. */
+export const PER_PAGE = 20;
+
 export type PlacedStamp = { id: number; kind: StampKind; country: string | null; x: number | null; y: number | null; rot: number | null };
 
 export type GuestNote = { name: string; body: string; country: string | null; at: string };
@@ -22,7 +25,10 @@ export type GuestNote = { name: string; body: string; country: string | null; at
 export type GuestbookData = {
   counts: Partial<Record<StampKind, number>>;
   countries: number;
-  recent: PlacedStamp[];
+  /** The page being shown (1 is the oldest) and how many there are. */
+  page: number;
+  pages: number;
+  stamps: PlacedStamp[];
   notes: GuestNote[];
   /** The visitor's own country code, from the request. */
   country: string | null;
