@@ -88,7 +88,7 @@ function buildPages(projects: PassportProject[]): Page[] {
           <div className="dp-body">
             <div className="photo">
               <svg viewBox="0 0 128 164" aria-hidden="true"><image href="/image/traveler/photo-rosette.svg" width="128" height="164" /></svg>
-              <span>NF</span>
+              <img className="photo-logo" src="/brand/logo-maroon.svg" alt="" width={110} height={110} />
             </div>
             <div className="fields">
               <Field label="Nama / Name" value="Nik Farees" name />
