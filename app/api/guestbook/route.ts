@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 import { revalidateTag } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
-import { NAME_MAX, NOTE_MAX, isStampKind } from "@/lib/guestbook";
+import { BOTTOM_MAX, NAME_MAX, NOTE_MAX, TOP_MAX, isInk, isShape, presetById, withCountry } from "@/lib/guestbook";
+import { moderate } from "@/lib/moderation";
 
 export const dynamic = "force-dynamic";
 
@@ -63,38 +64,63 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
   if (!body || typeof body !== "object") return NextResponse.json({ ok: false }, { status: 400 });
 
-  let fn: string;
-  let args: Record<string, unknown>;
-  if (body.type === "stamp" && isStampKind(body.kind)) {
-    fn = "place_stamp";
-    args = { p_kind: body.kind, p_country: country(req), p_ip_hash: ipHash(req), p_x: num(body.x, 0, 100), p_y: num(body.y, 0, 100), p_rot: num(body.rot, -30, 30, true) };
-  } else if (body.type === "undo" && Number.isInteger(body.id) && typeof body.token === "string" && UUID.test(body.token)) {
-    fn = "remove_stamp";
-    args = { p_id: body.id, p_token: body.token };
-  } else if (body.type === "note") {
-    // Bots fill the hidden field; tell them it worked and drop it.
-    if (body.website) return NextResponse.json({ ok: true });
-    const name = clean(body.name, NAME_MAX);
-    const text = clean(body.body, NOTE_MAX);
-    if (!name || !text) return NextResponse.json({ ok: false }, { status: 400 });
-    fn = "add_note";
-    args = { p_name: name, p_body: text, p_country: country(req), p_ip_hash: ipHash(req) };
-  } else {
-    return NextResponse.json({ ok: false }, { status: 400 });
-  }
+  const secret = process.env.GUESTBOOK_SECRET;
+  if (!secret && body.type !== "undo") return NextResponse.json({ ok: false }, { status: 503 });
+
+  const call = async (fn: string, args: Record<string, unknown>) => {
+    const res = await fetch(`${BASE}/rest/v1/rpc/${fn}`, { method: "POST", headers: headers(), body: JSON.stringify(args), cache: "no-store" });
+    return res.ok ? res.json() : null;
+  };
+  const refuse = (reason: string) => NextResponse.json({ ok: false, reason }, { status: 422 });
 
   try {
-    const res = await fetch(`${BASE}/rest/v1/rpc/${fn}`, { method: "POST", headers: headers(), body: JSON.stringify(args), cache: "no-store" });
-    const out = res.ok ? await res.json() : null;
-    if (fn === "place_stamp") {
+    if (body.type === "stamp") {
+      if (!isShape(body.shape) || !isInk(body.color)) return NextResponse.json({ ok: false }, { status: 400 });
+      const top = clean(body.top, TOP_MAX);
+      const bottom = clean(body.bottom, BOTTOM_MAX);
+      if (!top) return NextResponse.json({ ok: false }, { status: 400 });
+      const cc = country(req);
+      const preset = typeof body.preset === "string" ? presetById(body.preset) : undefined;
+      // Preset words need no check; anything typed by the visitor does.
+      const isPreset = !!preset && preset.top === top && withCountry(preset.bottom, cc) === bottom;
+      if (!isPreset) {
+        const m = await moderate(`${top} / ${bottom}`, "text for a rubber stamp (two short lines)");
+        if (m.verdict === "block") return refuse(m.reason ?? "rude");
+        if (m.verdict === "review" && m.ai) return refuse("unsure");
+      }
+      const out = await call("gb_place", {
+        p_secret: secret, p_kind: isPreset ? preset!.id : "custom", p_shape: body.shape, p_color: body.color, p_top: top, p_bottom: bottom,
+        p_country: cc, p_ip_hash: ipHash(req), p_x: num(body.x, 0, 100), p_y: num(body.y, 0, 100), p_rot: num(body.rot, -30, 30, true),
+      });
       // { id, token } back to this visitor only, so they can undo within a few minutes.
       if (!out?.id) return NextResponse.json({ ok: false }, { status: 429 });
       revalidateTag(TAG);
       return NextResponse.json({ ok: true, id: out.id, token: out.token });
     }
-    const ok = out === true;
-    if (ok && fn === "remove_stamp") revalidateTag(TAG);
-    return NextResponse.json({ ok }, { status: ok ? 200 : fn === "remove_stamp" ? 410 : 429 });
+
+    if (body.type === "undo" && Number.isInteger(body.id) && typeof body.token === "string" && UUID.test(body.token)) {
+      const ok = (await call("remove_stamp", { p_id: body.id, p_token: body.token })) === true;
+      if (ok) revalidateTag(TAG);
+      return NextResponse.json({ ok }, { status: ok ? 200 : 410 });
+    }
+
+    if (body.type === "note") {
+      // Bots fill the hidden field; tell them it worked and drop it.
+      if (body.website) return NextResponse.json({ ok: true, posted: false });
+      const name = clean(body.name, NAME_MAX);
+      const text = clean(body.body, NOTE_MAX);
+      if (!name || !text) return NextResponse.json({ ok: false }, { status: 400 });
+      const m = await moderate(`${name}: ${text}`, "guestbook note (a first name, then one line)");
+      if (m.verdict === "block") return refuse(m.reason ?? "rude");
+      const posted = m.verdict === "allow";
+      const ok = (await call("gb_note", {
+        p_secret: secret, p_name: name, p_body: text, p_country: country(req), p_ip_hash: ipHash(req), p_approved: posted,
+      })) === true;
+      if (ok && posted) revalidateTag(TAG);
+      return NextResponse.json({ ok, posted }, { status: ok ? 200 : 429 });
+    }
+
+    return NextResponse.json({ ok: false }, { status: 400 });
   } catch {
     return NextResponse.json({ ok: false }, { status: 502 });
   }
