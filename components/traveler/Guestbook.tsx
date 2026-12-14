@@ -1,27 +1,41 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
-import { NAME_MAX, NOTE_MAX, STAMPS, STAMP_KINDS, type GuestbookData, type StampKind } from "@/lib/guestbook";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type PointerEvent } from "react";
+import { NAME_MAX, NOTE_MAX, STAMPS, STAMP_KINDS, UNDO_MINUTES, type GuestbookData, type PlacedStamp, type StampKind } from "@/lib/guestbook";
 
 /* ---------- one shared store, so the phone Home chips and the book stay in step ---------- */
 
-type State = { data: GuestbookData | null; failed: boolean; mine: StampKind | null; fresh: number };
-let state: State = { data: null, failed: false, mine: null, fresh: 0 };
+type Mine = { kind: StampKind; id?: number; token?: string; at: number };
+type State = {
+  data: GuestbookData | null;
+  failed: boolean;
+  mine: Mine | null;
+  picked: StampKind | null; // chosen, not yet pressed onto the page
+  noteOpen: boolean;
+  fresh: number | null; // id of the stamp that just landed, for the press animation
+  msg: string;
+};
+const EMPTY: State = { data: null, failed: false, mine: null, picked: null, noteOpen: false, fresh: null, msg: "" };
+let state: State = EMPTY;
 const subs = new Set<() => void>();
 const set = (s: Partial<State>) => { state = { ...state, ...s }; subs.forEach((f) => f()); };
 const subscribe = (f: () => void) => { subs.add(f); return () => subs.delete(f); };
-const SERVER: State = { data: null, failed: false, mine: null, fresh: 0 };
 let loading = false;
 
 const today = () => new Date().toISOString().slice(0, 10);
-const STAMP_KEY = "gb:stamp";
+const KEY = "gb:stamp";
+const save = (m: Mine | null) => {
+  try { m ? localStorage.setItem(KEY, JSON.stringify({ ...m, day: today() })) : localStorage.removeItem(KEY); } catch { /* private mode */ }
+};
+const post = (body: object) =>
+  fetch("/api/guestbook", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
 function load() {
   if (loading || state.data) return;
   loading = true;
   try {
-    const saved = JSON.parse(localStorage.getItem(STAMP_KEY) || "null");
-    if (saved?.day === today() && STAMP_KINDS.includes(saved.kind)) set({ mine: saved.kind });
+    const saved = JSON.parse(localStorage.getItem(KEY) || "null");
+    if (saved?.day === today() && STAMP_KINDS.includes(saved.kind)) set({ mine: { kind: saved.kind, id: saved.id, token: saved.token, at: saved.at ?? 0 } });
   } catch { /* private mode */ }
   fetch("/api/guestbook")
     .then((r) => (r.ok ? r.json() : Promise.reject()))
@@ -29,34 +43,60 @@ function load() {
     .catch(() => set({ failed: true }));
 }
 
-async function stamp(kind: StampKind) {
+const rand = (a: number, b: number) => a + Math.random() * (b - a);
+
+/** Press a stamp onto the page at x/y (percent of the stamp area). No position means a random spot. */
+async function place(kind: StampKind, x = rand(10, 90), y = rand(14, 86)) {
   const d = state.data;
   if (!d || state.mine) return;
-  // Show it straight away; undo if the server says no.
+  const rot = Math.round(rand(-16, 16));
+  const temp = -Date.now();
+  const stamp: PlacedStamp = { id: temp, kind, country: d.country, x, y, rot };
   const before = d;
   set({
-    mine: kind,
-    fresh: state.fresh + 1,
-    data: { ...d, counts: { ...d.counts, [kind]: (d.counts[kind] ?? 0) + 1 }, recent: [{ kind, country: d.country }, ...d.recent].slice(0, 8) },
+    picked: null, msg: "", fresh: temp, noteOpen: true,
+    mine: { kind, at: Date.now() },
+    data: { ...d, counts: { ...d.counts, [kind]: (d.counts[kind] ?? 0) + 1 }, recent: [stamp, ...d.recent] },
   });
   try {
-    const r = await fetch("/api/guestbook", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "stamp", kind }) });
-    if (!r.ok) throw new Error();
-    try { localStorage.setItem(STAMP_KEY, JSON.stringify({ day: today(), kind })); } catch { /* ignore */ }
+    const r = await post({ type: "stamp", kind, x, y, rot });
+    const res = await r.json();
+    if (!r.ok || !res.id) throw new Error();
+    const mine = { kind, id: res.id, token: res.token, at: Date.now() };
+    save(mine);
+    const cur = state.data!;
+    set({ mine, fresh: res.id, data: { ...cur, recent: cur.recent.map((s) => (s.id === temp ? { ...s, id: res.id } : s)) } });
   } catch {
-    set({ data: before, mine: null });
+    set({ data: before, mine: null, noteOpen: false, msg: "That didn't save. Try again in a bit." });
   }
 }
 
+async function undo() {
+  const m = state.mine;
+  const d = state.data;
+  if (!m?.id || !m.token || !d) return;
+  try {
+    const r = await post({ type: "undo", id: m.id, token: m.token });
+    if (!r.ok) throw new Error();
+    save(null);
+    set({
+      mine: null, noteOpen: false, fresh: null, msg: "Stamp removed. Pick again.",
+      data: { ...d, counts: { ...d.counts, [m.kind]: Math.max(0, (d.counts[m.kind] ?? 1) - 1) }, recent: d.recent.filter((s) => s.id !== m.id) },
+    });
+  } catch {
+    set({ msg: "Too late to undo, it's dry now." });
+  }
+}
+
+const canUndo = (m: Mine | null) => !!m?.id && !!m.token && Date.now() - m.at < UNDO_MINUTES * 60_000;
+
 function useGuestbook() {
-  const s = useSyncExternalStore(subscribe, () => state, () => SERVER);
+  const s = useSyncExternalStore(subscribe, () => state, () => EMPTY);
   useEffect(load, []);
   return s;
 }
 
 /* ---------- pieces ---------- */
-
-const TILTS = [-9, 7, -4, 12, -14, 5, -8, 10];
 
 function Ink({ kind, country, className = "" }: { kind: StampKind; country?: string | null; className?: string }) {
   const s = STAMPS[kind];
@@ -67,6 +107,13 @@ function Ink({ kind, country, className = "" }: { kind: StampKind; country?: str
       <small>{small}</small>
     </span>
   );
+}
+
+/** Older stamps saved before positions existed get a steady spot from their id. */
+function spot(s: PlacedStamp) {
+  if (s.x != null && s.y != null) return { x: s.x, y: s.y, rot: s.rot ?? 0 };
+  const h = (n: number) => ((Math.abs(s.id) * n) % 97) / 97;
+  return { x: 10 + h(37) * 80, y: 14 + h(53) * 72, rot: Math.round(h(71) * 30 - 15) };
 }
 
 function ago(iso: string) {
@@ -90,11 +137,7 @@ function NoteForm() {
     setStatus("sending");
     const website = (new FormData(e.currentTarget).get("website") as string) || "";
     try {
-      const r = await fetch("/api/guestbook", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ type: "note", name, body, website }),
-      });
+      const r = await post({ type: "note", name, body, website });
       setStatus(r.ok ? "sent" : "error");
     } catch {
       setStatus("error");
@@ -105,7 +148,10 @@ function NoteForm() {
 
   return (
     <form className="gb-form" onSubmit={submit}>
-      <p className="gb-thanks">Stamped. Thanks for visiting! Add a line?</p>
+      <div className="gb-form-head">
+        <p className="gb-thanks">Add a line to the book?</p>
+        <button type="button" className="gb-x" onClick={() => set({ noteOpen: false })} aria-label="Close the note">×</button>
+      </div>
       <label>
         <span>Your first name</span>
         <input value={name} onChange={(e) => setName(e.target.value)} maxLength={NAME_MAX} autoComplete="given-name" required />
@@ -118,19 +164,66 @@ function NoteForm() {
       <input className="gb-hp" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />
       <div className="gb-form-row">
         <button type="submit" className="pill" disabled={status === "sending"}>{status === "sending" ? "Signing…" : "Sign the book"}</button>
+        <button type="button" className="gb-link" onClick={() => set({ noteOpen: false })}>Not now</button>
         <small>{status === "error" ? "That didn't save. Try again in a bit." : "Shown after I read it"}</small>
       </div>
     </form>
   );
 }
 
+/** The right page's stamp area. While a stamp is picked, it follows the pointer and lands where you let go. */
+function StampZone({ data, picked, fresh }: { data: GuestbookData; picked: StampKind | null; fresh: number | null }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [ghost, setGhost] = useState<{ x: number; y: number } | null>(null);
+
+  const at = (e: PointerEvent) => {
+    const r = ref.current!.getBoundingClientRect();
+    return {
+      x: Math.min(94, Math.max(6, ((e.clientX - r.left) / r.width) * 100)),
+      y: Math.min(90, Math.max(10, ((e.clientY - r.top) / r.height) * 100)),
+    };
+  };
+
+  return (
+    <div
+      ref={ref}
+      className={`gb-zone${picked ? " armed" : ""}`}
+      onPointerMove={picked ? (e) => setGhost(at(e)) : undefined}
+      onPointerDown={picked ? (e) => setGhost(at(e)) : undefined}
+      onPointerLeave={() => setGhost(null)}
+      onPointerUp={picked ? (e) => { const p = at(e); setGhost(null); place(picked, p.x, p.y); } : undefined}
+    >
+      {data.recent.length === 0 && !picked && <p className="gb-zone-empty">The first stamp goes here.</p>}
+      {picked && !ghost && <p className="gb-zone-hint">Drag or tap to press your stamp here</p>}
+      {data.recent.slice().reverse().map((s) => {
+        const p = spot(s);
+        return (
+          <span key={s.id} className={`gb-placed${s.id === fresh ? " gb-new" : ""}`}
+            style={{ left: `${p.x}%`, top: `${p.y}%`, ["--r" as string]: `${p.rot}deg` }}>
+            <Ink kind={s.kind} country={s.country} />
+          </span>
+        );
+      })}
+      {picked && ghost && (
+        <span className="gb-placed gb-ghost" style={{ left: `${ghost.x}%`, top: `${ghost.y}%`, ["--r" as string]: "0deg" }}>
+          <Ink kind={picked} country={data.country} />
+        </span>
+      )}
+    </div>
+  );
+}
+
 /* ---------- the book (desktop spread, one page per screen on phones) ---------- */
 
 export default function Guestbook() {
-  const { data, failed, mine, fresh } = useGuestbook();
+  const { data, failed, mine, picked, noteOpen, fresh, msg } = useGuestbook();
   if (failed) return null;
 
   const total = data ? STAMP_KINDS.reduce((n, k) => n + (data.counts[k] ?? 0), 0) : 0;
+
+  let sub = "Pick a stamp, then press it onto the page.";
+  if (picked) sub = "Now drag or tap it onto the right page.";
+  if (mine) sub = "Stamped. Thanks! One stamp a day.";
 
   return (
     <div className="gb" id="guestbook">
@@ -141,39 +234,44 @@ export default function Guestbook() {
       <div className="gb-book">
         <div className="gb-leaf gb-left">
           <h4>Leave a stamp</h4>
-          <p className="gb-sub">{mine ? "Thanks! One stamp a day." : "Tap one."}</p>
+          <p className="gb-sub">{sub}</p>
           <div className="gb-picker">
             {STAMP_KINDS.map((k) => {
               const n = data?.counts[k] ?? 0;
+              const on = mine?.kind === k || picked === k;
               return (
-                <button key={k} type="button" className={`gb-pick${mine === k ? " on" : ""}`} disabled={!data || !!mine}
-                  aria-pressed={mine === k} onClick={() => stamp(k)}>
-                  <Ink kind={k} country={data?.country} className={mine === k && fresh ? "gb-press" : ""} />
+                <button key={k} type="button" className={`gb-pick${on ? " on" : ""}`} disabled={!data || !!mine}
+                  aria-pressed={on} onClick={() => set({ picked: picked === k ? null : k, msg: "" })}>
+                  <Ink kind={k} country={data?.country} />
                   <span className="gb-lbl">{STAMPS[k].label}</span>
-                  <span className="gb-cnt">{data ? `${n} ${n === 1 ? "stamp" : "stamps"}${mine === k ? ", incl. yours" : ""}` : "…"}</span>
+                  <span className="gb-cnt">{data ? `${n} ${n === 1 ? "stamp" : "stamps"}${mine?.kind === k ? ", incl. yours" : ""}` : "…"}</span>
                 </button>
               );
             })}
           </div>
+
+          <div className="gb-actions">
+            {picked && (
+              <>
+                <button type="button" className="gb-link" onClick={() => place(picked)}>Place it for me</button>
+                <button type="button" className="gb-link" onClick={() => set({ picked: null })}>Cancel</button>
+              </>
+            )}
+            {mine && canUndo(mine) && <button type="button" className="gb-link" onClick={undo}>Wrong stamp? Undo</button>}
+            {mine && !noteOpen && <button type="button" className="gb-link" onClick={() => set({ noteOpen: true })}>Write a note</button>}
+            {msg && <span className="gb-msg">{msg}</span>}
+          </div>
+
           <p className="gb-tally">
             {data ? `${total} ${total === 1 ? "stamp" : "stamps"}${data.countries ? ` from ${data.countries} ${data.countries === 1 ? "country" : "countries"}` : ""}` : ""}
           </p>
-          {mine && <NoteForm />}
+          {mine && noteOpen && <NoteForm />}
         </div>
 
         <div className="gb-leaf gb-right">
           <h4>Signed by visitors</h4>
-          <p className="gb-sub">Newest first. Notes appear after I read them.</p>
-          {data && data.recent.length > 0 && (
-            <div className="gb-recent" aria-label="Latest stamps">
-              {data.recent.map((r, i) => (
-                <span key={`${fresh}-${i}`} style={{ ["--r" as string]: `${TILTS[i % TILTS.length]}deg` }}
-                  className={i === 0 && fresh ? "gb-new" : undefined}>
-                  <Ink kind={r.kind} country={r.country} />
-                </span>
-              ))}
-            </div>
-          )}
+          <p className="gb-sub">Newest notes first. Notes appear after I read them.</p>
+          {data && <StampZone data={data} picked={picked} fresh={fresh} />}
           {data && (data.notes.length ? (
             <ul className="gb-notes">
               {data.notes.slice(0, 8).map((n, i) => (
@@ -192,23 +290,32 @@ export default function Guestbook() {
   );
 }
 
-/* ---------- phone Home: four quick chips ---------- */
+/* ---------- phone Home: four quick chips, each lands at a random spot ---------- */
 
 export function GuestChips() {
-  const { data, failed, mine } = useGuestbook();
+  const { data, failed, mine, msg } = useGuestbook();
   if (failed) return null;
   return (
     <div className="gb-chips">
-      <p>{mine ? "Stamped. Thanks!" : "Leave a stamp"}{mine && <a href="#contact">Add a note</a>}</p>
+      <p>
+        {mine ? "Stamped. Thanks!" : "Leave a stamp"}
+        {mine && (
+          <span>
+            {canUndo(mine) && <button type="button" onClick={undo}>Undo</button>}
+            <a href="#contact">Add a note</a>
+          </span>
+        )}
+      </p>
       <div>
         {STAMP_KINDS.map((k) => (
-          <button key={k} type="button" className={mine === k ? "on" : undefined} disabled={!data || !!mine}
-            aria-pressed={mine === k} onClick={() => stamp(k)}>
+          <button key={k} type="button" className={mine?.kind === k ? "on" : undefined} disabled={!data || !!mine}
+            aria-pressed={mine?.kind === k} onClick={() => place(k)}>
             <span className={`gb-dot gb-${k}`} aria-hidden="true" />{STAMPS[k].label}
             {data && (data.counts[k] ?? 0) > 0 && <i>{data.counts[k]}</i>}
           </button>
         ))}
       </div>
+      {msg && <small className="gb-msg">{msg}</small>}
     </div>
   );
 }
