@@ -428,7 +428,7 @@ function NoteForm() {
   return (
     <form className="gb-form" onSubmit={submit}>
       <div className="gb-form-head">
-        <p className="gb-thanks">Add a line to the book?</p>
+        <p className="gb-thanks">Add your own note?</p>
         <button type="button" className="gb-x" onClick={() => set({ noteOpen: false })} aria-label="Close the note">×</button>
       </div>
       <label>
