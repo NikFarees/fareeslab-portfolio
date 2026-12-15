@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type PointerEvent } from "react";
+import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
 import {
   BOTTOM_MAX, INKS, INK_NAMES, NAME_MAX, NOTE_MAX, PER_PAGE, PRESETS, SHAPES, SHAPE_LABELS, TOP_MAX, UNDO_MINUTES,
   designOf, withCountry, type Design, type GuestbookData, type PlacedStamp, type Shape,
@@ -88,23 +88,24 @@ function pick(design: Picked) {
 }
 const edit = (change: Partial<Design>) => state.picked && set({ picked: { ...state.picked, ...change } });
 
-const rand = (a: number, b: number) => a + Math.random() * (b - a);
-
-/** Press the picked design onto the page at x/y (percent of the stamp area). No position means a random spot. */
-async function place(x = rand(10, 90), y = rand(14, 86)) {
+/** Press the picked design onto the page. The book picks the spot, so stamps never pile up. */
+async function place() {
   if (!state.data || !state.picked || state.mine || busy) return;
   busy = true;
-  try { await placeNow(state.picked, x, y); } finally { busy = false; }
+  try { await placeNow(state.picked); } finally { busy = false; }
 }
 
-async function placeNow(design: Picked, x: number, y: number) {
+async function placeNow(design: Picked) {
   if (state.data && state.data.page !== state.data.pages) await goTo(state.data.pages);
   const d = state.data;
   if (!d) return;
   const top = design.top.trim();
   const bottom = design.bottom.trim();
   if (!top) return say("Give your stamp some words first.");
-  const rot = Math.round(rand(-16, 16));
+  // The next free cell on this page, or the first on a fresh page. Saved for the record; the page lays itself out.
+  const full = d.stamps.length >= PER_PAGE;
+  const at = full ? spot(0, d.pages + 1) : spot(d.stamps.length, d.page);
+  const x = Math.round(at.desk.x * 10) / 10, y = Math.round(at.desk.y * 10) / 10, rot = at.rot;
   const temp = -Date.now();
   const p = PRESETS.find((x) => x.id === design.preset);
   const kind = p && p.top === top && withCountry(p.bottom, d.country) === bottom ? p.id : "custom";
@@ -119,7 +120,7 @@ async function placeNow(design: Picked, x: number, y: number) {
     data: {
       ...d,
       counts: { ...d.counts, [kind]: (d.counts[kind] ?? 0) + 1 },
-      ...(d.stamps.length >= PER_PAGE ? { page: d.pages + 1, pages: d.pages + 1, stamps: [stamp] } : { stamps: [...d.stamps, stamp] }),
+      ...(full ? { page: d.pages + 1, pages: d.pages + 1, stamps: [stamp] } : { stamps: [...d.stamps, stamp] }),
     },
   });
   try {
@@ -181,7 +182,7 @@ async function undo() {
       mine: null, noteOpen: false, fresh: null, picked: m.design ?? null,
       data: { ...d, counts: { ...d.counts, [m.kind]: Math.max(0, (d.counts[m.kind] ?? 1) - 1) }, stamps },
     });
-    say(m.design ? "Stamp lifted. Change it or press it somewhere else." : "Stamp removed. Pick again.");
+    say(m.design ? "Stamp lifted. Change it and press again." : "Stamp removed. Pick again.");
     // That was the only stamp on a fresh page: go back to the one before.
     if (!stamps.length && d.pages > 1 && d.page === d.pages) goTo(d.pages - 1);
   } catch {
@@ -243,11 +244,52 @@ function Stamp({ design, className = "" }: { design: Design; className?: string 
   );
 }
 
-/** Older stamps saved before positions existed get a steady spot from their id. */
-function spot(s: PlacedStamp) {
-  if (s.x != null && s.y != null) return { x: s.x, y: s.y, rot: s.rot ?? 0 };
-  const h = (n: number) => ((Math.abs(s.id) * n) % 97) / 97;
-  return { x: 10 + h(37) * 80, y: 14 + h(53) * 72, rot: Math.round(h(71) * 30 - 15) };
+/* ---------- where stamps sit: scattered, tilted, never on top of each other ---------- */
+
+/** A steady 0..1 number from a seed, so a stamp keeps its spot and tilt on every visit. */
+function noise(seed: number) {
+  let x = (seed ^ 0x9e3779b9) >>> 0;
+  x = Math.imul(x ^ (x >>> 16), 0x45d9f3b) >>> 0;
+  x = Math.imul(x ^ (x >>> 16), 0x45d9f3b) >>> 0;
+  return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
+}
+
+/**
+ * The page is a loose grid with one cell per stamp. Cells are handed out in a shuffled order
+ * (the same order for every visitor), so the page fills in scattered spots, and each stamp
+ * wobbles inside its own cell. Desktop and phones use different grids; the CSS picks one.
+ * Cell sizes match the stamp sizes in guestbook.css, so a tilted stamp always fits its cell.
+ */
+const GRIDS = { desk: { cols: 5, slackX: 1.2, slackY: 1.6 }, phone: { cols: 4, slackX: 1.4, slackY: 1.4 } } as const;
+const MAX_TILT = 12;
+
+function order(cols: number, page: number) {
+  const cells = Array.from({ length: Math.ceil(PER_PAGE / cols) * cols }, (_, i) => i);
+  for (let i = cells.length - 1; i > 0; i--) {
+    const j = Math.floor(noise(page * 1009 + i * 31 + cols) * (i + 1));
+    [cells[i], cells[j]] = [cells[j], cells[i]];
+  }
+  return cells;
+}
+
+function cellSpot(i: number, page: number, grid: (typeof GRIDS)[keyof typeof GRIDS]) {
+  const rows = Math.ceil(PER_PAGE / grid.cols);
+  const cell = order(grid.cols, page)[i % (rows * grid.cols)];
+  const c = cell % grid.cols, r = Math.floor(cell / grid.cols);
+  const wob = (n: number) => noise((page * PER_PAGE + i) * n + grid.cols) * 2 - 1;
+  return {
+    x: ((c + 0.5) / grid.cols) * 100 + wob(7) * grid.slackX,
+    y: ((r + 0.5) / rows) * 100 + wob(13) * grid.slackY,
+  };
+}
+
+/** The i-th stamp on a page: a spot for each grid, plus its tilt. Same answer before and after it saves. */
+function spot(i: number, page: number) {
+  return {
+    desk: cellSpot(i, page, GRIDS.desk),
+    phone: cellSpot(i, page, GRIDS.phone),
+    rot: Math.round((noise((page * PER_PAGE + i) * 3 + 1) * 2 - 1) * MAX_TILT),
+  };
 }
 
 function ago(iso: string) {
@@ -308,7 +350,12 @@ function NoteForm() {
     const website = (new FormData(e.currentTarget).get("website") as string) || "";
     try {
       const m = state.mine;
-      const r = await post({ type: "note", name, body, website, ...(m?.id && m.token ? { stamp: m.id, token: m.token } : {}) });
+      // A note always hangs off the visitor's own stamp.
+      if (!m?.id || !m.token) {
+        setError("Press a stamp first, then add your line.");
+        return setStatus("error");
+      }
+      const r = await post({ type: "note", name, body, website, stamp: m.id, token: m.token });
       const res = await r.json().catch(() => ({}));
       if (!r.ok) {
         setError(refusal(res, r.status, "That's enough notes for today. Thanks!"));
@@ -358,45 +405,22 @@ function NoteForm() {
   );
 }
 
-/** The right page's stamp area. While a stamp is picked, it follows the pointer and lands where you let go. */
+/** The right page's stamp area. Stamps sit in a scattered layout the page works out itself; with a stamp picked, a tap presses it. */
 function StampZone({ data, picked, fresh }: { data: GuestbookData; picked: Picked | null; fresh: number | null }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [ghost, setGhost] = useState<{ x: number; y: number } | null>(null);
   const armed = !!picked && !!picked.top.trim();
-
-  const at = (e: PointerEvent) => {
-    const r = ref.current!.getBoundingClientRect();
-    return {
-      x: Math.min(94, Math.max(6, ((e.clientX - r.left) / r.width) * 100)),
-      y: Math.min(90, Math.max(10, ((e.clientY - r.top) / r.height) * 100)),
-    };
-  };
-
   return (
-    <div
-      ref={ref}
-      className={`gb-zone${armed ? " armed" : ""}`}
-      onPointerMove={armed ? (e) => setGhost(at(e)) : undefined}
-      onPointerDown={armed ? (e) => setGhost(at(e)) : undefined}
-      onPointerLeave={() => setGhost(null)}
-      onPointerUp={armed ? (e) => { const p = at(e); setGhost(null); place(p.x, p.y); } : undefined}
-    >
+    <div className={`gb-zone${armed ? " armed" : ""}`} onClick={armed ? () => place() : undefined}>
       {data.stamps.length === 0 && !armed && <p className="gb-zone-empty">The first stamp goes here.</p>}
-      {armed && !ghost && <p className="gb-zone-hint">Drag or tap to press your stamp here</p>}
-      {data.stamps.map((s) => {
-        const p = spot(s);
+      {armed && <p className="gb-zone-hint">Tap to press your stamp</p>}
+      {data.stamps.map((s, i) => {
+        const p = spot(i, data.page);
         return (
           <span key={s.id} className={`gb-placed${s.id === fresh ? " gb-new" : ""}`}
-            style={{ left: `${p.x}%`, top: `${p.y}%`, ["--r" as string]: `${p.rot}deg` }}>
+            style={{ ["--x" as string]: `${p.desk.x}%`, ["--y" as string]: `${p.desk.y}%`, ["--px" as string]: `${p.phone.x}%`, ["--py" as string]: `${p.phone.y}%`, ["--r" as string]: `${p.rot}deg` }}>
             <Stamp design={designOf(s)} />
           </span>
         );
       })}
-      {armed && ghost && (
-        <span className="gb-placed gb-ghost" style={{ left: `${ghost.x}%`, top: `${ghost.y}%`, ["--r" as string]: "0deg" }}>
-          <Stamp design={picked!} />
-        </span>
-      )}
     </div>
   );
 }
@@ -455,18 +479,18 @@ export default function Guestbook() {
     <div className="gb-actions">
       {picked && (
         <>
-          <button type="button" className="gb-link" onClick={() => place()}>Place it for me</button>
+          <button type="button" className="gb-link" onClick={() => place()}>Press it</button>
           <button type="button" className="gb-link" onClick={() => set({ picked: null, msg: "" })}>Cancel</button>
         </>
       )}
       {mine && canUndo(mine) && !mine.note && <button type="button" className="gb-link" onClick={undo}>Wrong stamp? Undo</button>}
-      {mine && !noteOpen && !mine.note && <button type="button" className="gb-link" onClick={() => set({ noteOpen: true })}>Write a note</button>}
+      {mine?.id && mine.token && !noteOpen && !mine.note && <button type="button" className="gb-link" onClick={() => set({ noteOpen: true })}>Write a note</button>}
       {msg && <span className={`gb-msg${msg.startsWith("Please") || msg.startsWith("That") || msg.startsWith("Too") ? " gb-alert" : ""}`} role="status">{msg}</span>}
     </div>
   );
 
   let sub = "Pick a design, or make your own.";
-  if (picked) sub = "Change it if you like, then drag or tap it onto the page.";
+  if (picked) sub = "Change it if you like, then press it into the book.";
 
   return (
     <div className="gb" id="guestbook">
@@ -510,7 +534,7 @@ export default function Guestbook() {
               <figcaption>{mine.note.name}, your note</figcaption>
             </figure>
           )}
-          {mine && noteOpen && !mine.note && <div className="gb-desk-only"><NoteForm /></div>}
+          {mine?.id && mine.token && noteOpen && !mine.note && <div className="gb-desk-only"><NoteForm /></div>}
           {!mine && (
             <p className="gb-tally">
               {data ? `${n} ${n === 1 ? "stamp" : "stamps"}${data.countries ? ` from ${data.countries} ${data.countries === 1 ? "country" : "countries"}` : ""}` : ""}
@@ -530,7 +554,7 @@ export default function Guestbook() {
             ))}
           </div>
           <h4>Signed by visitors</h4>
-          <p className="gb-sub">{showTab === "stamps" ? "Every stamp, where its visitor pressed it." : "Lines visitors left, next to the stamp they pressed."}</p>
+          <p className="gb-sub">{showTab === "stamps" ? "Every stamp a visitor pressed into the book." : "Lines visitors left, next to the stamp they pressed."}</p>
 
           <div id="gb-panel" role="tabpanel" aria-labelledby={`gb-tab-${showTab}`}>
             {showTab === "stamps" && data && (
@@ -546,7 +570,7 @@ export default function Guestbook() {
                 {/* On phones the controls and the note sit right under the stamp area. */}
                 <div className="gb-phone-only">
                   {actions}
-                  {mine && noteOpen && !mine.note && <NoteForm />}
+                  {mine?.id && mine.token && noteOpen && !mine.note && <NoteForm />}
                 </div>
               </>
             )}

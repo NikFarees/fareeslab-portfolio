@@ -68,13 +68,15 @@
 .gb-empty { font-family: var(--hand); font-size: 18px; color: var(--soft); margin-top: 10px; }
 
 /* stamp area on the right page */
-.gb-zone { position: relative; height: 290px; margin: 0 -8px 18px; border-radius: 10px; border: 1.5px dashed transparent; transition: border-color .2s, background .2s; }
-.gb-zone.armed { border-color: rgba(126, 31, 51, .4); background: rgba(126, 31, 51, .04); cursor: crosshair; touch-action: none; }
+/* Sizes here match GRIDS in Guestbook.tsx: one tilted stamp per cell, so none overlap. Desktop 5x4, phones 4x5. */
+.gb-zone { position: relative; aspect-ratio: 5 / 3.8; margin: 0 -8px 18px; border-radius: 10px; border: 1.5px dashed transparent; transition: border-color .2s, background .2s; }
+.gb-zone.armed { border-color: rgba(126, 31, 51, .4); background: rgba(126, 31, 51, .04); cursor: pointer; }
 .gb-zone-empty, .gb-zone-hint { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 20px;
   font-family: var(--hand); font-size: 18px; color: var(--soft); pointer-events: none; }
-.gb-zone-hint { color: var(--wine); }
-.gb-placed { position: absolute; transform: translate(-50%, -50%) rotate(var(--r)); pointer-events: none; }
-.gb-placed .gb-stamp { width: 86px; opacity: .82; }
+.gb-zone-hint { inset: auto auto 8px 50%; transform: translateX(-50%); z-index: 1; padding: 4px 14px; border-radius: 999px; white-space: nowrap;
+  font-size: 16px; color: var(--wine); background: rgba(250, 244, 230, .92); box-shadow: 0 1px 4px rgba(86, 16, 32, .15); }
+.gb-placed { position: absolute; left: var(--x); top: var(--y); width: 15%; transform: translate(-50%, -50%) rotate(var(--r)); pointer-events: none; }
+.gb-placed .gb-stamp { display: block; width: 100%; opacity: .85; }
 /* Ribbon bookmarks hanging from the top of the visitors' page. */
 .gb-right h4, .gb-right > .gb-sub { padding-right: 176px; }
 .gb-ribbons { position: absolute; top: 0; right: 22px; display: flex; gap: 6px; z-index: 2; }
@@ -105,7 +107,6 @@
 .gb-mine-note { margin: 18px 0 0; padding-top: 14px; border-top: 1px solid rgba(126, 31, 51, .14); }
 .gb-mine-note blockquote { font-family: var(--hand); font-size: 22px; line-height: 1.3; color: #24315E; }
 .gb-mine-note figcaption { margin-top: 4px; font-size: 12px; color: var(--soft); }
-.gb-ghost .gb-stamp { opacity: .45; }
 
 .gb-pages { display: flex; justify-content: space-between; align-items: center; margin: -8px 0 18px; font-family: var(--font-elite), monospace; font-size: 13px; color: var(--soft); }
 .gb-link:disabled { opacity: .35; cursor: default; text-decoration: none; }
@@ -151,8 +152,8 @@ html[data-app] .gb-home { display: flex; align-items: center; justify-content: s
   .gb-gallery { grid-template-columns: repeat(3, minmax(0, 1fr)); max-height: 300px; margin-inline: 0; padding-right: 2px; }
   .gb-designer { grid-template-columns: 1fr; gap: 12px; }
   .gb-preview { width: 140px; margin: 0 auto; }
-  .gb-placed .gb-stamp { width: 74px; }
-  .gb-zone { height: 230px; margin-inline: -4px; }
+  .gb-placed { left: var(--px); top: var(--py); width: 19%; }
+  .gb-zone { aspect-ratio: 4 / 4.6; margin-inline: -4px; }
   .gb-desk-only { display: none; }
   .gb-phone-only { display: block; }
   .gb-phone-only .gb-actions { margin: -6px 0 10px; }
