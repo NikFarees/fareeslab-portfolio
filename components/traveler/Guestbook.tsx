@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
 import {
   BOTTOM_MAX, INKS, INK_NAMES, NAME_MAX, NOTE_MAX, PER_PAGE, PRESETS, SHAPES, SHAPE_LABELS, TOP_MAX, UNDO_MINUTES,
   designOf, withCountry, type Design, type GuestbookData, type PlacedStamp, type Shape,
@@ -102,10 +102,10 @@ async function placeNow(design: Picked) {
   const top = design.top.trim();
   const bottom = design.bottom.trim();
   if (!top) return say("Give your stamp some words first.");
-  // The next free cell on this page, or the first on a fresh page. Saved for the record; the page lays itself out.
+  // The next clear spot on this page, or the first on a fresh page. Saved for the record; the page lays itself out.
   const full = d.stamps.length >= PER_PAGE;
-  const at = full ? spot(0, d.pages + 1) : spot(d.stamps.length, d.page);
-  const x = Math.round(at.desk.x * 10) / 10, y = Math.round(at.desk.y * 10) / 10, rot = at.rot;
+  const at = full ? layout([design.shape], d.pages + 1).desk[0] : layout([...d.stamps.map((s) => designOf(s).shape), design.shape], d.page).desk[d.stamps.length];
+  const x = Math.round(at.x * 10) / 10, y = Math.round(at.y * 10) / 10, rot = Math.round(at.rot);
   const temp = -Date.now();
   const p = PRESETS.find((x) => x.id === design.preset);
   const kind = p && p.top === top && withCountry(p.bottom, d.country) === bottom ? p.id : "custom";
@@ -255,41 +255,86 @@ function noise(seed: number) {
 }
 
 /**
- * The page is a loose grid with one cell per stamp. Cells are handed out in a shuffled order
- * (the same order for every visitor), so the page fills in scattered spots, and each stamp
- * wobbles inside its own cell. Desktop and phones use different grids; the CSS picks one.
- * Cell sizes match the stamp sizes in guestbook.css, so a tilted stamp always fits its cell.
+ * Stamps are scattered like a passport page: each one gets a random tilt and spot, tried until
+ * it clears every stamp already there (checked as tilted boxes, so outlines never cross).
+ * Each pick only looks at the stamps before it, so a new stamp never moves the old ones, and
+ * every visitor sees the same page. Desktop and phones have different page shapes, so each gets
+ * its own layout and the CSS picks one. Sizes are percent of the stamp area's width and must
+ * match .gb-zone's aspect-ratio in guestbook.css.
  */
-const GRIDS = { desk: { cols: 5, slackX: 1.2, slackY: 1.6 }, phone: { cols: 4, slackX: 1.4, slackY: 1.4 } } as const;
-const MAX_TILT = 12;
+const LAYOUTS = { desk: { h: 76, size: 15 }, phone: { h: 115, size: 19 } } as const;
+const MAX_TILT = 18;
+const GAP = 0.8; // breathing room between stamps
+const CHOICES = 6; // of this many clear spots, take the one furthest from the others
+/** Each outline's size in the stamp's 120 x 100 drawing, stroke included. */
+const BOX: Record<Shape, [number, number]> = { circle: [93, 93], rect: [113, 77], oval: [115, 83], hex: [115, 87], ticket: [111, 75] };
 
-function order(cols: number, page: number) {
-  const cells = Array.from({ length: Math.ceil(PER_PAGE / cols) * cols }, (_, i) => i);
-  for (let i = cells.length - 1; i > 0; i--) {
-    const j = Math.floor(noise(page * 1009 + i * 31 + cols) * (i + 1));
-    [cells[i], cells[j]] = [cells[j], cells[i]];
+type Box = { x: number; y: number; w: number; h: number; r: number };
+type Spot = { x: number; y: number; rot: number; size: number };
+
+const corners = (b: Box) => {
+  const c = Math.cos(b.r), s = Math.sin(b.r);
+  return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => [b.x + (u * b.w / 2) * c - (v * b.h / 2) * s, b.y + (u * b.w / 2) * s + (v * b.h / 2) * c]);
+};
+/** Do two tilted boxes come within GAP of each other? (separating axis test) */
+function hits(a: Box, b: Box) {
+  if (Math.hypot(a.x - b.x, a.y - b.y) > (Math.hypot(a.w, a.h) + Math.hypot(b.w, b.h)) / 2 + GAP) return false;
+  const ca = corners(a), cb = corners(b);
+  for (const ang of [a.r, a.r + Math.PI / 2, b.r, b.r + Math.PI / 2]) {
+    const ux = Math.cos(ang), uy = Math.sin(ang);
+    const pa = ca.map(([x, y]) => x * ux + y * uy), pb = cb.map(([x, y]) => x * ux + y * uy);
+    if (Math.max(...pa) + GAP <= Math.min(...pb) || Math.max(...pb) + GAP <= Math.min(...pa)) return false;
   }
-  return cells;
+  return true;
+}
+const reach = (w: number, h: number, r: number) =>
+  [w * Math.abs(Math.cos(r)) + h * Math.abs(Math.sin(r)), w * Math.abs(Math.sin(r)) + h * Math.abs(Math.cos(r))];
+
+function scatter(shapes: Shape[], page: number, { h: H, size }: { h: number; size: number }): Spot[] {
+  const placed: Box[] = [];
+  const spots: Spot[] = [];
+  shapes.forEach((shape, i) => {
+    const seed = (page * 64 + i) * 7919;
+    const tilt = ((noise(seed) * 2 - 1) * MAX_TILT * Math.PI) / 180;
+    let best: Box | null = null;
+    let scale = 1;
+    const clear = (b: Box) => !placed.some((o) => hits(b, o));
+    // Random tries first; the clear spot furthest from its neighbours keeps the page evenly spread.
+    {
+      const w = (BOX[shape][0] / 120) * size, h = (BOX[shape][1] / 120) * size;
+      const [bw, bh] = reach(w, h, tilt);
+      let far = -1, found = 0;
+      for (let t = 0; t < 400 && found < CHOICES; t++) {
+        const b = { x: bw / 2 + noise(seed + t * 2 + 1) * (100 - bw), y: bh / 2 + noise(seed + t * 2 + 2) * (H - bh), w, h, r: tilt };
+        if (!clear(b)) continue;
+        found++;
+        const d = Math.min(Infinity, ...placed.map((o) => Math.hypot(o.x - b.x, o.y - b.y)));
+        if (d > far) { far = d; best = b; }
+      }
+    }
+    // A crowded page: sweep for any gap, straightening and then shrinking the stamp if it must.
+    for (scale = 1; !best && scale > 0.4; scale -= 0.1) {
+      const w = (BOX[shape][0] / 120) * size * scale, h = (BOX[shape][1] / 120) * size * scale;
+      sweep: for (const r of [tilt, tilt / 2, 0]) {
+        const [bw, bh] = reach(w, h, r);
+        for (let y = bh / 2; y <= H - bh / 2; y += 0.5)
+          for (let x = bw / 2; x <= 100 - bw / 2; x += 0.5) {
+            const b = { x, y, w, h, r };
+            if (clear(b)) { best = b; break sweep; }
+          }
+      }
+      if (best) break;
+    }
+    const b = best ?? { x: 50, y: H / 2, w: 0, h: 0, r: 0 };
+    placed.push(b);
+    spots.push({ x: b.x, y: (b.y / H) * 100, rot: Math.round((b.r * 1800) / Math.PI) / 10, size: Math.round(size * (best ? scale : 0.4) * 10) / 10 });
+  });
+  return spots;
 }
 
-function cellSpot(i: number, page: number, grid: (typeof GRIDS)[keyof typeof GRIDS]) {
-  const rows = Math.ceil(PER_PAGE / grid.cols);
-  const cell = order(grid.cols, page)[i % (rows * grid.cols)];
-  const c = cell % grid.cols, r = Math.floor(cell / grid.cols);
-  const wob = (n: number) => noise((page * PER_PAGE + i) * n + grid.cols) * 2 - 1;
-  return {
-    x: ((c + 0.5) / grid.cols) * 100 + wob(7) * grid.slackX,
-    y: ((r + 0.5) / rows) * 100 + wob(13) * grid.slackY,
-  };
-}
-
-/** The i-th stamp on a page: a spot for each grid, plus its tilt. Same answer before and after it saves. */
-function spot(i: number, page: number) {
-  return {
-    desk: cellSpot(i, page, GRIDS.desk),
-    phone: cellSpot(i, page, GRIDS.phone),
-    rot: Math.round((noise((page * PER_PAGE + i) * 3 + 1) * 2 - 1) * MAX_TILT),
-  };
+/** Where every stamp on a page sits, on desktop and on phones. */
+function layout(shapes: Shape[], page: number) {
+  return { desk: scatter(shapes, page, LAYOUTS.desk), phone: scatter(shapes, page, LAYOUTS.phone) };
 }
 
 function ago(iso: string) {
@@ -408,15 +453,21 @@ function NoteForm() {
 /** The right page's stamp area. Stamps sit in a scattered layout the page works out itself; with a stamp picked, a tap presses it. */
 function StampZone({ data, picked, fresh }: { data: GuestbookData; picked: Picked | null; fresh: number | null }) {
   const armed = !!picked && !!picked.top.trim();
+  const shapes = data.stamps.map((s) => designOf(s).shape).join();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- shapes is the stamps' shapes, which is all the layout reads
+  const spots = useMemo(() => layout(data.stamps.map((s) => designOf(s).shape), data.page), [shapes, data.page]);
   return (
     <div className={`gb-zone${armed ? " armed" : ""}`} onClick={armed ? () => place() : undefined}>
       {data.stamps.length === 0 && !armed && <p className="gb-zone-empty">The first stamp goes here.</p>}
       {armed && <p className="gb-zone-hint">Tap to press your stamp</p>}
       {data.stamps.map((s, i) => {
-        const p = spot(i, data.page);
+        const d = spots.desk[i], p = spots.phone[i];
         return (
           <span key={s.id} className={`gb-placed${s.id === fresh ? " gb-new" : ""}`}
-            style={{ ["--x" as string]: `${p.desk.x}%`, ["--y" as string]: `${p.desk.y}%`, ["--px" as string]: `${p.phone.x}%`, ["--py" as string]: `${p.phone.y}%`, ["--r" as string]: `${p.rot}deg` }}>
+            style={{
+              ["--x" as string]: `${d.x}%`, ["--y" as string]: `${d.y}%`, ["--r" as string]: `${d.rot}deg`, ["--w" as string]: `${d.size}%`,
+              ["--px" as string]: `${p.x}%`, ["--py" as string]: `${p.y}%`, ["--pr" as string]: `${p.rot}deg`, ["--pw" as string]: `${p.size}%`,
+            }}>
             <Stamp design={designOf(s)} />
           </span>
         );
