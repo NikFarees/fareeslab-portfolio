@@ -57,7 +57,7 @@ export default function Scrapbook() {
           <text x="60" y="62" textAnchor="middle" fontSize="26" fill="#561020">2nd</text>
           <text x="60" y="78" textAnchor="middle" fontSize="9.5" fill="#561020">NATIONAL</text>
         </svg>
-        <Image src="/image/projects/cikgu-offline/cikgu-offline-1.png" alt="Cikgu Offline marking a maths answer" width={600} height={450} sizes="330px" />
+        <Image src="/image/achievements/agentic-ai-award.jpg" alt="Nik Farees on stage receiving the runner-up award for Cikgu Offline" width={2000} height={1500} sizes="330px" />
         <p>
           <strong>2nd place, Agentic AI Challenge 2026</strong>
           <small>Festival Idea Putrajaya, Ministry of Higher Education. My solo entry, Cikgu Offline.</small>
@@ -153,7 +153,7 @@ export default function Scrapbook() {
         </div>
       </div>
 
-      <Card style={at(600, 390, -3, { width: 250 })} tape="stripe" lined>
+      <Card style={at(600, 390, -3, { width: 250 })} tape="stripe" lined proof="mara">
         <h3>MARA Mentorship</h3>
         <Note>Sessions with CEOs and senior leaders from different industries.</Note>
       </Card>

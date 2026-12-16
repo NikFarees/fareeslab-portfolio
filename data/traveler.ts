@@ -149,8 +149,8 @@ export const certificateTickets: CertificateTicket[] = [
     url: "https://www.credly.com/badges/50d22c1c-8b7e-49c2-935c-c6f19e5bc07c", host: "Credly", proof: "google-pm" },
   { issuer: "Cisco", name: "IT Essentials", issued: "Mar 2023",
     url: "https://www.credly.com/badges/f8e8e242-51b1-4d4f-89e2-8d1556183fbf", host: "Credly", proof: "cisco-ite" },
-  { issuer: "Competition", name: "Top Coders 2024: Python", issued: "2024" },
-  { issuer: "Course", name: "SwiftUI Academy: iOS" },
+  { issuer: "Competition", name: "Top Coders 2024: Python", issued: "2024", proof: "topcoders" },
+  { issuer: "Course", name: "SwiftUI Academy: iOS", proof: "swiftui" },
   { issuer: "Training", name: "Program Usahawan Peranti SPACE" },
   { issuer: "TestDome", name: "Python", issued: "Mar 2023",
     url: "https://www.testdome.com/certificates/76a12800d4dc431abef39b41c4e07094", host: "TestDome" },
@@ -190,9 +190,8 @@ export const proofs: Record<string, Proof> = {
     kind: "Award · Festival Idea Putrajaya 2026",
     note: "Ministry of Higher Education. My solo entry, Cikgu Offline.",
     photos: [
-      { src: "/image/projects/cikgu-offline/cikgu-offline-1.png", alt: "Cikgu Offline marking a maths answer", caption: "The entry: Cikgu Offline marking an answer" },
-      { src: "/image/projects/cikgu-offline/cikgu-offline-2.png", alt: "Cikgu Offline, second screen of the demo", caption: "From the demo" },
-      { src: "/image/projects/cikgu-offline/cikgu-offline-3.png", alt: "Cikgu Offline, third screen of the demo", caption: "From the demo" },
+      { src: "/image/achievements/agentic-ai-award.jpg", alt: "Nik Farees on stage receiving the runner-up award for Cikgu Offline", caption: "On stage for 2nd place, Open category" },
+      { src: "/image/achievements/agentic-ai-pitch.jpg", alt: "Nik Farees pitching Cikgu Offline on stage", caption: "Pitching Cikgu Offline" },
     ],
   },
   // Dean's List was every semester (6). Only 5 certificates scanned so far: add the 6th when found.
@@ -206,6 +205,38 @@ export const proofs: Record<string, Proof> = {
       { src: "/image/achievements/deans-list-2023-10.jpg", alt: "Dean's List certificate, October 2023 semester", caption: "October 2023 semester" },
       { src: "/image/achievements/deans-list-2024-03.jpg", alt: "Dean's List certificate, March 2024 semester", caption: "March 2024 semester" },
       { src: "/image/achievements/deans-list-2024-10.jpg", alt: "Dean's List certificate, October 2024 semester", caption: "October 2024 semester" },
+    ],
+  },
+  topcoders: {
+    title: "Top Coders Malaysia 2024",
+    kind: "Competition · Python · 2024",
+    note: "A national coding challenge, run at UniKL.",
+    photos: [
+      { src: "/image/achievements/topcoders-1.jpg", alt: "Receiving the Top Coders 2024 certificate of participation", caption: "Certificate of participation" },
+      { src: "/image/achievements/topcoders-2.jpg", alt: "Working through the challenge at a computer", caption: "During the challenge" },
+    ],
+  },
+  swiftui: {
+    title: "SwiftUI Academy: iOS",
+    kind: "Course · iOS with SwiftUI",
+    note: "Our team built Volunify, a volunteering app, in SwiftUI.",
+    photos: [
+      { src: "/image/achievements/swiftui-1.jpg", alt: "Presenting Volunify to an audience", caption: "Pitching Volunify" },
+      { src: "/image/achievements/swiftui-2.jpg", alt: "The Volunify team posing together", caption: "The team" },
+      { src: "/image/achievements/swiftui-3.jpg", alt: "Five Volunify app screens: map, donation, home, rewards and schedule", caption: "Volunify, the app we built" },
+      { src: "/image/achievements/swiftui-4.jpg", alt: "Coding on a laptop during the course", caption: "Building it" },
+    ],
+  },
+  mara: {
+    title: "MARA Mentorship",
+    kind: "Programme · MARA",
+    note: "Sessions with CEOs and senior leaders from different industries.",
+    photos: [
+      { src: "/image/achievements/mara-1.jpg", alt: "The mentorship group at Generali", caption: "Visit to Generali" },
+      { src: "/image/achievements/mara-2.jpg", alt: "A senior leader speaking to the mentees", caption: "Session with a senior leader" },
+      { src: "/image/achievements/mara-3.jpg", alt: "The mentorship group standing in a lobby", caption: "The cohort" },
+      { src: "/image/achievements/mara-4.jpg", alt: "Mentors and mentees at a dinner table", caption: "Dinner with the mentors" },
+      { src: "/image/achievements/mara-5.jpg", alt: "Mentors and mentees at lunch", caption: "Lunch with the group" },
     ],
   },
   "azure-ai": {
