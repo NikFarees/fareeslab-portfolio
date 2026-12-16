@@ -125,13 +125,112 @@ export const journeyStops: JourneyStop[] = [
   },
 ];
 
-/** Certificates, drawn as admission tickets in the scrapbook. [issuer, name] */
-export const certificateTickets: [string, string][] = [
-  ["Microsoft", "Azure AI Fundamentals"],
-  ["CompTIA", "Cloud+"],
-  ["Coursera", "Google Project Management"],
-  ["Cisco", "IT Essentials"],
-  ["Competition", "Top Coders 2024: Python"],
-  ["Course", "SwiftUI Academy: iOS"],
-  ["Training", "Program Usahawan Peranti SPACE"],
+export type CertificateTicket = {
+  issuer: string;
+  name: string;
+  /** Month and year it was issued, e.g. "Aug 2023". */
+  issued?: string;
+  expires?: string;
+  /** Public credential page. Tickets without one are not links. */
+  url?: string;
+  /** Where the link goes, shown on the ticket. */
+  host?: string;
+  /** Key into `proofs`. When set, the ticket opens the photo viewer instead of linking out. */
+  proof?: string;
+};
+
+/** Certificates, drawn as admission tickets in the scrapbook. */
+export const certificateTickets: CertificateTicket[] = [
+  { issuer: "Microsoft", name: "Azure AI Fundamentals", issued: "Aug 2023",
+    url: "https://www.credly.com/badges/9caae665-8595-4b67-9eff-f987fbe30f6b", host: "Credly", proof: "azure-ai" },
+  { issuer: "CompTIA", name: "Cloud+", issued: "Feb 2024", expires: "Feb 2027",
+    url: "https://www.credly.com/badges/4f5034b3-dbf8-445c-a73a-7e0b5bcd6a9f", host: "Credly", proof: "cloud-plus" },
+  { issuer: "Coursera", name: "Google Project Management", issued: "Nov 2024",
+    url: "https://www.credly.com/badges/50d22c1c-8b7e-49c2-935c-c6f19e5bc07c", host: "Credly", proof: "google-pm" },
+  { issuer: "Cisco", name: "IT Essentials", issued: "Mar 2023",
+    url: "https://www.credly.com/badges/f8e8e242-51b1-4d4f-89e2-8d1556183fbf", host: "Credly", proof: "cisco-ite" },
+  { issuer: "Competition", name: "Top Coders 2024: Python", issued: "2024" },
+  { issuer: "Course", name: "SwiftUI Academy: iOS" },
+  { issuer: "Training", name: "Program Usahawan Peranti SPACE" },
+  { issuer: "TestDome", name: "Python", issued: "Mar 2023",
+    url: "https://www.testdome.com/certificates/76a12800d4dc431abef39b41c4e07094", host: "TestDome" },
+  { issuer: "TestDome", name: "Java", issued: "Mar 2023",
+    url: "https://www.testdome.com/certificates/f04b3191be9a4544a4ec6a8d10691057", host: "TestDome" },
+  { issuer: "freeCodeCamp", name: "Responsive Web Design", issued: "Jul 2021",
+    url: "https://freecodecamp.org/certification/fcc895d47b4-42ee-47f7-ae72-7d235df9ee05/responsive-web-design", host: "freeCodeCamp" },
 ];
+
+export type ProofPhoto = {
+  src: string;
+  alt: string;
+  caption?: string;
+  /** Placeholder art, labelled as an example in the viewer. Remove once a real photo is in. */
+  example?: boolean;
+};
+
+/** Photos (and an optional outside link) behind an award or certificate, shown in the viewer. */
+export type Proof = {
+  title: string;
+  kind: string;
+  note?: string;
+  photos: ProofPhoto[];
+  link?: { url: string; label: string };
+};
+
+const CREDLY_IMG = "https://images.credly.com/size/680x680/images";
+const credly = (id: string) => ({ url: `https://www.credly.com/badges/${id}`, label: "Verify on Credly" });
+
+/**
+ * Anything in the scrapbook with data-proof="<key>" opens these in a popup (desktop) or drawer (phone).
+ * Own photos and scans go in /public/image/achievements/. Badge art is loaded from Credly.
+ */
+export const proofs: Record<string, Proof> = {
+  "agentic-ai": {
+    title: "2nd place, Agentic AI Challenge 2026",
+    kind: "Award · Festival Idea Putrajaya 2026",
+    note: "Ministry of Higher Education. My solo entry, Cikgu Offline.",
+    photos: [
+      { src: "/image/projects/cikgu-offline/cikgu-offline-1.png", alt: "Cikgu Offline marking a maths answer", caption: "The entry: Cikgu Offline marking an answer" },
+      { src: "/image/projects/cikgu-offline/cikgu-offline-2.png", alt: "Cikgu Offline, second screen of the demo", caption: "From the demo" },
+      { src: "/image/projects/cikgu-offline/cikgu-offline-3.png", alt: "Cikgu Offline, third screen of the demo", caption: "From the demo" },
+    ],
+  },
+  // Dean's List was every semester (6). Only 5 certificates scanned so far: add the 6th when found.
+  "deans-list": {
+    title: "Dean's List",
+    kind: "Award · Universiti Kuala Lumpur, MIIT",
+    note: "Bachelor of Information Technology (Hons) in Software Engineering.",
+    photos: [
+      { src: "/image/achievements/deans-list-2022-09.jpg", alt: "Dean's List certificate, September 2022 semester", caption: "September 2022 semester" },
+      { src: "/image/achievements/deans-list-2023-02.jpg", alt: "Dean's List certificate, February 2023 semester", caption: "February 2023 semester" },
+      { src: "/image/achievements/deans-list-2023-10.jpg", alt: "Dean's List certificate, October 2023 semester", caption: "October 2023 semester" },
+      { src: "/image/achievements/deans-list-2024-03.jpg", alt: "Dean's List certificate, March 2024 semester", caption: "March 2024 semester" },
+      { src: "/image/achievements/deans-list-2024-10.jpg", alt: "Dean's List certificate, October 2024 semester", caption: "October 2024 semester" },
+    ],
+  },
+  "azure-ai": {
+    title: "Microsoft Certified: Azure AI Fundamentals",
+    kind: "Certificate · Microsoft · Aug 2023",
+    photos: [{ src: `${CREDLY_IMG}/4136ced8-75d5-4afb-8677-40b6236e2672/azure-ai-fundamentals-600x600.png`, alt: "Azure AI Fundamentals badge", caption: "Credly badge" }],
+    link: credly("9caae665-8595-4b67-9eff-f987fbe30f6b"),
+  },
+  "cloud-plus": {
+    title: "CompTIA Cloud+ ce",
+    kind: "Certificate · CompTIA · Feb 2024, valid to Feb 2027",
+    photos: [{ src: `${CREDLY_IMG}/b2e3c623-cc4a-4f0c-8a3b-aa6231e138fe/blob`, alt: "CompTIA Cloud+ ce badge", caption: "Credly badge" }],
+    link: credly("4f5034b3-dbf8-445c-a73a-7e0b5bcd6a9f"),
+  },
+  "google-pm": {
+    title: "Google Project Management Professional Certificate",
+    kind: "Certificate · Google via Coursera · Nov 2024",
+    note: "6 courses and a capstone.",
+    photos: [{ src: `${CREDLY_IMG}/a34119f2-402f-4443-8555-ccfe2520f1df/GCC_badge_PGM_1000x1000.png`, alt: "Google Project Management badge", caption: "Credly badge" }],
+    link: credly("50d22c1c-8b7e-49c2-935c-c6f19e5bc07c"),
+  },
+  "cisco-ite": {
+    title: "IT Essentials",
+    kind: "Certificate · Cisco · Mar 2023",
+    photos: [{ src: `${CREDLY_IMG}/04e8034c-81f5-4f7f-ab23-e8b428c31ce9/ITE.png`, alt: "Cisco IT Essentials badge", caption: "Credly badge" }],
+    link: credly("f8e8e242-51b1-4d4f-89e2-8d1556183fbf"),
+  },
+};

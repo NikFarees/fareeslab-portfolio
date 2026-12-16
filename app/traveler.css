@@ -173,7 +173,7 @@ section.block { padding: 110px 0; position: relative; }
 .scrap-section { background-color: var(--kraft);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='k'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .18 0 0 0 0 .08 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23k)'/%3E%3C/svg%3E");
   box-shadow: inset 0 14px 20px -14px rgba(60,30,10,.35), inset 0 -14px 20px -14px rgba(60,30,10,.35); }
-.board { position: relative; height: 900px; }
+.board { position: relative; height: 990px; }
 .scrap { position: absolute; transform: translate(var(--dx, 0px), var(--dy, 0px)) rotate(var(--r, 0deg)); transition: box-shadow .2s, transform .2s; cursor: grab; touch-action: none; }
 .scrap.dragging { cursor: grabbing; transition: none; transform: translate(var(--dx), var(--dy)) rotate(var(--r)) scale(1.03); }
 .scrap:hover { z-index: 40; }
@@ -544,3 +544,87 @@ footer { text-align: center; color: var(--soft); font-size: 14px; padding: 20px 
 .emblem { width: 190px; height: 190px; }
 .photo .photo-logo { position: relative; width: 82%; height: auto; display: block; }
 @media (max-width: 760px) { .emblem { width: 160px; height: 160px; } }
+
+/* certificate tickets: issue date + credential link */
+.ticket .when { font-size: 11.5px; color: var(--soft); margin-top: 3px; line-height: 1.3; }
+.ticket .verify { color: var(--wine); font-weight: 700; white-space: nowrap; }
+a.ticket { text-decoration: none; color: inherit; }
+a.ticket.linked { transition: filter .15s; }
+a.ticket.linked:hover { filter: brightness(1.04); }
+a.ticket.linked:hover .verify { text-decoration: underline; text-underline-offset: 2px; }
+
+/* ---------- photos behind an award or certificate ---------- */
+/* Paperclip on scraps that have photos. */
+.clip { position: absolute; top: -24px; right: 26px; z-index: 4; display: flex; align-items: flex-end; gap: 1px; padding: 0; cursor: pointer; }
+.clip svg { width: 18px; height: 40px; filter: drop-shadow(0 2px 1.5px rgba(40,20,10,.35)); }
+.clip b { font-family: var(--hand); font-weight: 700; font-size: 15px; line-height: 1.25; color: var(--oxblood); background: #FBF7EE; padding: 1px 8px 0;
+  border-radius: 3px; transform: rotate(-4deg); box-shadow: 0 3px 6px -3px rgba(40,20,10,.5); margin-bottom: 14px; white-space: nowrap; transition: background .15s, color .15s; }
+.has-proof:hover .clip b, .clip:focus-visible b { background: var(--oxblood); color: var(--paper); }
+.polaroid .clip { left: 22px; right: auto; }
+button.ticket { text-align: left; width: 100%; font: inherit; color: inherit; padding: 0; cursor: inherit; }
+.ticket .cam { position: absolute; top: 6px; right: 10px; display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 800; line-height: 1;
+  color: var(--paper); background: var(--wine); border-radius: 999px; padding: 3px 7px 3px 5px; }
+.ticket .cam svg { width: 13px; height: 13px; }
+
+/* The viewer: centred popup on wide screens. */
+.pv { position: fixed; inset: 0; z-index: 90; pointer-events: none; display: grid; place-items: center; }
+.pv.open { pointer-events: auto; }
+.pv-scrim { position: absolute; inset: 0; background: rgba(20,6,9,.74); opacity: 0; transition: opacity .3s; }
+.pv.open .pv-scrim { opacity: 1; }
+.pv-panel { position: relative; width: min(1180px, 94vw); height: min(760px, 90vh); display: grid; grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: minmax(0, 1fr) auto;
+  background: var(--paper); border-radius: 14px; overflow: hidden; box-shadow: 0 40px 80px -30px rgba(0,0,0,.65);
+  opacity: 0; transform: translateY(16px) scale(.98); transition: opacity .25s, transform .3s cubic-bezier(.3,.9,.3,1); }
+.pv.open .pv-panel { opacity: 1; transform: none; }
+.pv-grab { display: none; }
+.pv-close { position: absolute; top: 12px; right: 12px; z-index: 3; width: 38px; height: 38px; border-radius: 50%; background: rgba(42,14,21,.08);
+  font-size: 24px; line-height: 1; display: grid; place-items: center; }
+.pv-stage { grid-column: 1; grid-row: 1; position: relative; background: #1A0B0F; min-height: 0; }
+.pv-track { display: flex; height: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.pv-track::-webkit-scrollbar { display: none; }
+.pv-slide { flex: 0 0 100%; height: 100%; margin: 0; scroll-snap-align: center; display: grid; place-items: center; padding: 28px; position: relative; min-width: 0; }
+.pv-slide img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; display: block; border-radius: 4px; box-shadow: 0 12px 30px -12px rgba(0,0,0,.7); }
+.pv-example { position: absolute; left: 36px; bottom: 34px; font-size: 11.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase;
+  color: var(--paper); background: rgba(126,31,51,.9); border-radius: 4px; padding: 3px 7px; }
+.pv-nav { position: absolute; top: 50%; margin-top: -24px; width: 48px; height: 48px; border-radius: 50%; background: rgba(246,238,221,.92); color: var(--ink);
+  font-size: 30px; line-height: 1; display: grid; place-items: center; padding-bottom: 4px; box-shadow: 0 6px 16px -6px rgba(0,0,0,.6); }
+.pv-nav.prev { left: 16px; } .pv-nav.next { right: 16px; }
+.pv-nav:disabled { opacity: .3; cursor: default; }
+.pv-count { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,.55); color: #F6EEDD; font-family: var(--type);
+  font-size: 12.5px; padding: 3px 10px; border-radius: 999px; }
+.pv-thumbs { grid-column: 1; grid-row: 2; display: flex; gap: 10px; padding: 12px 16px; background: #24110F; overflow-x: auto; }
+.pv-thumbs button { flex: none; width: 84px; height: 60px; border-radius: 6px; overflow: hidden; opacity: .5; outline: 2px solid transparent; outline-offset: 2px; transition: opacity .15s; }
+.pv-thumbs button.on { opacity: 1; outline-color: var(--gold); }
+.pv-thumbs img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pv-info { grid-column: 2; grid-row: 1 / 3; padding: 58px 28px 28px; overflow-y: auto; display: flex; flex-direction: column; }
+.pv-kind { font-size: 13px; font-weight: 600; color: var(--wine); }
+.pv-info h3 { font-family: var(--font-gloock), Georgia, serif; font-weight: 400; font-size: 32px; line-height: 1.05; margin-top: 6px; }
+.pv-caption { font-family: var(--hand); font-size: 20px; line-height: 1.3; color: var(--oxblood); margin-top: 16px; }
+.pv-note { color: var(--soft); font-size: 15px; margin-top: 10px; }
+.pv-actions { margin-top: auto; display: grid; gap: 10px; padding-top: 24px; }
+.pv-btn { display: flex; justify-content: center; padding: 12px 18px; border-radius: 999px; border: 1.5px solid rgba(86,16,32,.35); font-weight: 600; text-decoration: none; color: var(--ink); }
+.pv-btn.primary { background: var(--oxblood); color: var(--paper); border-color: var(--oxblood); }
+.pv-btn:hover { border-color: var(--wine); }
+
+/* Phones: the same viewer as a drawer from the bottom, photo on top. */
+@media (max-width: 760px) {
+  .pv { display: block; }
+  .pv-panel { position: absolute; left: 0; right: 0; bottom: 0; width: auto; height: 92svh; display: flex; flex-direction: column;
+    border-radius: 22px 22px 0 0; opacity: 1; transform: translateY(102%); transition: transform .42s cubic-bezier(.3,.9,.3,1); }
+  .pv.open .pv-panel { transform: none; }
+  .pv-panel.dragging { transition: none; }
+  .pv-grab { display: grid; flex: none; height: 26px; place-items: center; touch-action: none; cursor: grab; }
+  .pv-grab span { width: 42px; height: 5px; border-radius: 3px; background: rgba(42,14,21,.22); }
+  .pv-close { top: 34px; right: 12px; background: rgba(246,238,221,.92); width: 34px; height: 34px; font-size: 22px; }
+  .pv-stage { flex: none; height: 54svh; }
+  .pv-slide { padding: 12px; }
+  .pv-slide img { border-radius: 3px; }
+  .pv-example { left: 20px; bottom: 20px; }
+  .pv-nav, .pv-thumbs { display: none; }
+  .pv-count { top: auto; bottom: 12px; }
+  .pv-info { flex: 1; padding: 18px 20px calc(24px + env(safe-area-inset-bottom)); }
+  .pv-info h3 { font-size: 27px; }
+  .pv-caption { font-size: 18px; margin-top: 10px; }
+  .pv-actions { margin-top: 18px; padding-top: 0; }
+  .clip b { font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) { .pv-panel, .pv-scrim { transition: none; } }

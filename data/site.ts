@@ -74,6 +74,9 @@ export const site = {
     { name: "Top Coders 2024: Python Programming", issuer: "Competition" },
     { name: "SwiftUI Academy: iOS Development", issuer: "Certification" },
     { name: "Program Usahawan Peranti SPACE", issuer: "Training programme" },
+    { name: "Python", issuer: "TestDome" },
+    { name: "Java", issuer: "TestDome" },
+    { name: "Responsive Web Design", issuer: "freeCodeCamp" },
   ],
 
   // Shown together under the "Achievements" tab — two labelled groups.

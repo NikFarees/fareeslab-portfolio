@@ -1,16 +1,33 @@
 import Image from "next/image";
 import type { CSSProperties, ReactNode } from "react";
 import ScrapBoard from "./ScrapBoard";
-import { certificateTickets } from "@/data/traveler";
+import ProofViewer from "./ProofViewer";
+import { certificateTickets, proofs } from "@/data/traveler";
 
 type Tape = "" | "sage" | "butter" | "stripe";
 const at = (left: number, top: number, r: number, extra?: CSSProperties) => ({ left, top, "--r": `${r}deg`, ...extra }) as CSSProperties;
 const TICKET_TILT = [-1.5, 1, 2, -1, 0.5, -2, 1.5];
 
-function Card({ style, tape = "", lined, children }: { style: CSSProperties; tape?: Tape; lined?: boolean; children: ReactNode }) {
+/** Paperclip on a scrap that has photos behind it. The keyboard way into the viewer. */
+function Clip({ id }: { id: string }) {
+  const p = proofs[id];
+  if (!p) return null;
+  const n = p.photos.length;
   return (
-    <div className={`scrap card ${lined ? "lined" : ""}`} style={style}>
+    <button type="button" className="clip" data-proof={id} aria-label={`See ${n} photo${n > 1 ? "s" : ""}: ${p.title}`}>
+      <svg viewBox="0 0 24 52" aria-hidden="true">
+        <path d="M8 16 V38 a4.5 4.5 0 0 0 9 0 V11 a6.5 6.5 0 0 0 -13 0 V40 a8.5 8.5 0 0 0 17 0 V17" fill="none" stroke="#8E8B84" strokeWidth="2.6" strokeLinecap="round" />
+      </svg>
+      <b>{n} photo{n > 1 ? "s" : ""}</b>
+    </button>
+  );
+}
+
+function Card({ style, tape = "", lined, proof, children }: { style: CSSProperties; tape?: Tape; lined?: boolean; proof?: string; children: ReactNode }) {
+  return (
+    <div className={`scrap card ${lined ? "lined" : ""} ${proof ? "has-proof" : ""}`} style={style} data-proof={proof}>
       <span className={`tape ${tape}`} />
+      {proof && <Clip id={proof} />}
       {children}
     </div>
   );
@@ -26,8 +43,9 @@ export default function Scrapbook() {
     <>
     <p className="swipe-hint hand">Swipe through the scrapbook →</p>
     <ScrapBoard>
-      <figure className="scrap polaroid featured hand" style={at(0, 10, -4)}>
+      <figure className="scrap polaroid featured hand has-proof" style={at(0, 10, -4)} data-proof="agentic-ai">
         <span className="tape" />
+        <Clip id="agentic-ai" />
         <svg className="award-rosette" viewBox="0 0 120 170" aria-hidden="true">
           <path d="M42 88 L24 166 L42 152 L54 168 L60 96 Z" fill="#7E1F33" />
           <path d="M78 88 L96 166 L78 152 L66 168 L60 96 Z" fill="#561020" />
@@ -46,7 +64,7 @@ export default function Scrapbook() {
         </p>
       </figure>
 
-      <Card style={at(380, 0, 3, { width: 290 })} tape="sage">
+      <Card style={at(380, 0, 3, { width: 290 })} tape="sage" proof="deans-list">
         <h3>Dean&apos;s List</h3>
         <p>Every semester of my Software Engineering degree. CGPA 3.81.</p>
         <div className="ticks">
@@ -91,12 +109,47 @@ export default function Scrapbook() {
       <div className="scrap tickets-scrap" style={at(20, 470, -1.5)}>
         <p className="tickets-title hand">Certificates collected</p>
         <div className="tickets">
-          {certificateTickets.map(([issuer, name], i) => (
-            <div className="ticket" key={name} style={{ transform: `rotate(${TICKET_TILT[i % TICKET_TILT.length]}deg)` }}>
-              <div className="side"><span>ADMIT ONE</span></div>
-              <div className="body"><p className="iss">{issuer}</p><p className="nm">{name}</p></div>
-            </div>
-          ))}
+          {certificateTickets.map(({ issuer, name, issued, expires, url, host, proof }, i) => {
+            const style = { transform: `rotate(${TICKET_TILT[i % TICKET_TILT.length]}deg)` };
+            const inner = (
+              <>
+                <div className="side"><span>ADMIT ONE</span></div>
+                {proof && proofs[proof] && (
+                  <span className="cam" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" strokeWidth="2" /></svg>
+                    {proofs[proof].photos.length}
+                  </span>
+                )}
+                <div className="body">
+                  <p className="iss">{issuer}</p>
+                  <p className="nm">{name}</p>
+                  {(issued || url) && (
+                    <p className="when">
+                      {issued}
+                      {expires && <> · valid to {expires}</>}
+                      {url && <>{issued ? " · " : ""}<span className="verify">{host} ↗</span></>}
+                    </p>
+                  )}
+                </div>
+              </>
+            );
+            if (proof && proofs[proof]) {
+              return (
+                <button type="button" className="ticket linked" key={name} style={style} data-proof={proof}
+                  aria-label={`${name}, ${issuer}: see the certificate${url ? ` and the ${host} link` : ""}`}>
+                  {inner}
+                </button>
+              );
+            }
+            return url ? (
+              <a className="ticket linked" key={name} style={style} href={url} target="_blank" rel="noopener noreferrer"
+                aria-label={`${name}, ${issuer}: view credential on ${host}`}>
+                {inner}
+              </a>
+            ) : (
+              <div className="ticket" key={name} style={style}>{inner}</div>
+            );
+          })}
         </div>
       </div>
 
@@ -118,6 +171,7 @@ export default function Scrapbook() {
       </Card>
       <p className="drag-hint" style={{ left: 1000, top: 810, transform: "rotate(-5deg)" }}>psst, everything here can be dragged</p>
     </ScrapBoard>
+    <ProofViewer proofs={proofs} />
     </>
   );
 }
