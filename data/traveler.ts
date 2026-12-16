@@ -153,11 +153,11 @@ export const certificateTickets: CertificateTicket[] = [
   { issuer: "Course", name: "SwiftUI Academy: iOS", proof: "swiftui" },
   { issuer: "Training", name: "Program Usahawan Peranti SPACE" },
   { issuer: "TestDome", name: "Python", issued: "Mar 2023",
-    url: "https://www.testdome.com/certificates/76a12800d4dc431abef39b41c4e07094", host: "TestDome" },
+    url: "https://www.testdome.com/certificates/76a12800d4dc431abef39b41c4e07094", host: "TestDome", proof: "testdome-python" },
   { issuer: "TestDome", name: "Java", issued: "Mar 2023",
-    url: "https://www.testdome.com/certificates/f04b3191be9a4544a4ec6a8d10691057", host: "TestDome" },
+    url: "https://www.testdome.com/certificates/f04b3191be9a4544a4ec6a8d10691057", host: "TestDome", proof: "testdome-java" },
   { issuer: "freeCodeCamp", name: "Responsive Web Design", issued: "Jul 2021",
-    url: "https://freecodecamp.org/certification/fcc895d47b4-42ee-47f7-ae72-7d235df9ee05/responsive-web-design", host: "freeCodeCamp" },
+    url: "https://freecodecamp.org/certification/fcc895d47b4-42ee-47f7-ae72-7d235df9ee05/responsive-web-design", host: "freeCodeCamp", proof: "fcc-rwd" },
 ];
 
 export type ProofPhoto = {
@@ -238,6 +238,27 @@ export const proofs: Record<string, Proof> = {
       { src: "/image/achievements/mara-4.jpg", alt: "Mentors and mentees at a dinner table", caption: "Dinner with the mentors" },
       { src: "/image/achievements/mara-5.jpg", alt: "Mentors and mentees at lunch", caption: "Lunch with the group" },
     ],
+  },
+  "testdome-python": {
+    title: "TestDome: Python",
+    kind: "Certificate · TestDome · Mar 2023",
+    note: "Passed the public Python test, ranking in the top 10%.",
+    photos: [{ src: "/image/achievements/testdome-python.jpg", alt: "TestDome Python certificate, ranking in the top 10%", caption: "Certificate" }],
+    link: { url: "https://www.testdome.com/certificates/76a12800d4dc431abef39b41c4e07094", label: "Verify on TestDome" },
+  },
+  "testdome-java": {
+    title: "TestDome: Java",
+    kind: "Certificate · TestDome · Mar 2023",
+    note: "Passed the public Java test, ranking in the top 10%.",
+    photos: [{ src: "/image/achievements/testdome-java.jpg", alt: "TestDome Java certificate, ranking in the top 10%", caption: "Certificate" }],
+    link: { url: "https://www.testdome.com/certificates/f04b3191be9a4544a4ec6a8d10691057", label: "Verify on TestDome" },
+  },
+  "fcc-rwd": {
+    title: "Responsive Web Design",
+    kind: "Certificate · freeCodeCamp · Jul 2021",
+    note: "Developer certification, about 300 hours of work.",
+    photos: [{ src: "/image/achievements/fcc-rwd.jpg", alt: "freeCodeCamp Responsive Web Design certificate", caption: "Certificate" }],
+    link: { url: "https://freecodecamp.org/certification/fcc895d47b4-42ee-47f7-ae72-7d235df9ee05/responsive-web-design", label: "Verify on freeCodeCamp" },
   },
   "azure-ai": {
     title: "Microsoft Certified: Azure AI Fundamentals",
