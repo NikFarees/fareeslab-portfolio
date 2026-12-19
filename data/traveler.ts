@@ -151,7 +151,7 @@ export const certificateTickets: CertificateTicket[] = [
     url: "https://www.credly.com/badges/f8e8e242-51b1-4d4f-89e2-8d1556183fbf", host: "Credly", proof: "cisco-ite" },
   { issuer: "Competition", name: "Top Coders 2024: Python", issued: "2024", proof: "topcoders" },
   { issuer: "Course", name: "SwiftUI Academy: iOS", proof: "swiftui" },
-  { issuer: "Training", name: "Program Usahawan Peranti SPACE" },
+  { issuer: "Training", name: "Program Usahawan Peranti SPACE", proof: "usahawan" },
   { issuer: "TestDome", name: "Python", issued: "Mar 2023",
     url: "https://www.testdome.com/certificates/76a12800d4dc431abef39b41c4e07094", host: "TestDome", proof: "testdome-python" },
   { issuer: "TestDome", name: "Java", issued: "Mar 2023",
@@ -225,6 +225,14 @@ export const proofs: Record<string, Proof> = {
       { src: "/image/achievements/swiftui-2.jpg", alt: "The Volunify team posing together", caption: "The team" },
       { src: "/image/achievements/swiftui-3.jpg", alt: "Five Volunify app screens: map, donation, home, rewards and schedule", caption: "Volunify, the app we built" },
       { src: "/image/achievements/swiftui-4.jpg", alt: "Coding on a laptop during the course", caption: "Building it" },
+    ],
+  },
+  usahawan: {
+    title: "Program Usahawan Peranti SPACE",
+    kind: "Training programme",
+    photos: [
+      { src: "/image/achievements/usahawan-1.jpg", alt: "Six people posing together on a hotel staircase", caption: "The group" },
+      { src: "/image/achievements/usahawan-2.jpg", alt: "A participant giving a thumbs up with a LEGO baseplate on their head", caption: "LEGO break" },
     ],
   },
   mara: {
