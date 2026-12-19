@@ -232,7 +232,7 @@ export const proofs: Record<string, Proof> = {
     kind: "Training programme",
     photos: [
       { src: "/image/achievements/usahawan-1.jpg", alt: "Six people posing together on a hotel staircase", caption: "The group" },
-      { src: "/image/achievements/usahawan-2.jpg", alt: "A participant giving a thumbs up with a LEGO baseplate on their head", caption: "LEGO break" },
+      { src: "/image/achievements/usahawan-2.jpg", alt: "A participant giving a thumbs up while holding up the model of their product idea", caption: "Our product idea, built as a model" },
     ],
   },
   mara: {
