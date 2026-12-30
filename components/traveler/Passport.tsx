@@ -5,6 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import Emblem from "./Emblem";
 import Stamp from "./Stamp";
 import { noScreenshot, passportSections } from "@/data/traveler";
+import { useSeen } from "@/lib/track";
 
 export type PassportProject = {
   slug: string;
@@ -25,6 +26,7 @@ type Page = {
   id: string;
   kind: string;
   name: string;
+  slug?: string;
   /** Only shown when the passport opens as a two-page spread. */
   spreadOnly?: boolean;
   render: (landed: boolean) => ReactNode;
@@ -161,7 +163,7 @@ function buildPages(projects: PassportProject[]): Page[] {
       const id = `${g.key}${i + 1}`;
       const shot = noScreenshot[p.slug];
       pages.push({
-        id: `${id}L`, kind: "pp", name: p.title,
+        id: `${id}L`, kind: "pp", name: p.title, slug: p.slug,
         render: () => (
           <>
             <p className="entry-label">
@@ -199,7 +201,7 @@ function buildPages(projects: PassportProject[]): Page[] {
         ),
       });
       pages.push({
-        id: `${id}R`, kind: "pp", name: p.title,
+        id: `${id}R`, kind: "pp", name: p.title, slug: p.slug,
         render: (landed) => (
           <>
             <h3 className="h3">{p.title}</h3>
@@ -284,6 +286,9 @@ export default function Passport({ projects }: { projects: PassportProject[] }) 
     (kk: number) => (single ? [list[kk]] : [list[2 * kk - 1], list[2 * kk]]).filter(Boolean).map((p) => p!.id),
     [list, single],
   );
+
+  const facing = (single ? [list[k]] : [list[2 * k - 1], list[2 * k]]).find((p) => p?.slug)?.slug;
+  useSeen(facing ? `passport_${facing}` : null, 1200);
 
   /** Jump without animating (first load, or switching between one page and two). */
   const jump = useCallback((target: number) => {

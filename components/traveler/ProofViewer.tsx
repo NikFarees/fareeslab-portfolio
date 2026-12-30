@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Proof } from "@/data/traveler";
+import { useSeen } from "@/lib/track";
 
 /** Fired by ScrapBoard when a scrap is clicked (not dragged) on wide screens. */
 export const PROOF_EVENT = "proof:open";
@@ -22,6 +23,7 @@ export default function ProofViewer({ proofs }: { proofs: Record<string, Proof> 
   const opener = useRef<HTMLElement | null>(null);
   const drag = useRef<{ y: number; dy: number } | null>(null);
   const p = key ? proofs[key] : undefined;
+  useSeen(open && key ? `photo_${key}_${index + 1}` : null, 500);
 
   useEffect(() => {
     const show = (k: string, from: HTMLElement | null) => {

@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { LOGIN_COOKIE, LOGIN_SECONDS, cookieOptions, db, hashed, loginConfig, originOf, random, seal, sha256url } from "@/lib/visitors";
+import { LOGIN_COOKIE, LOGIN_SECONDS, cookieOptions, db, hashed, logLogin, loginConfig, originOf, random, seal, sha256url } from "@/lib/visitors";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +11,11 @@ export async function GET(req: NextRequest) {
   if (!config) return back("setup");
   const ip = hashed("login", req);
   // If the limit can't be checked, nobody gets to try.
-  if ((await db<boolean>("vs_login_ok", { p_ip_hash: ip?.slice(0, 32) ?? null })) !== true) return back("limit");
+  if ((await db<boolean>("vs_login_ok", { p_ip_hash: ip?.slice(0, 32) ?? null })) !== true) {
+    await logLogin(req, "blocked");
+    return back("limit");
+  }
+  await logLogin(req, "started");
 
   const state = random(), verifier = random();
   const url = new URL("https://github.com/login/oauth/authorize");

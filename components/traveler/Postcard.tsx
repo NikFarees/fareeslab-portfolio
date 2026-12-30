@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { track } from "@/lib/track";
 import Emblem from "./Emblem";
 
 type Props = { email: string; linkedin: string; linkedinLabel: string; github: string; githubLabel: string };
@@ -12,6 +13,7 @@ export default function Postcard({ email, linkedin, linkedinLabel, github, githu
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(email);
+      track("copy_email");
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
@@ -64,9 +66,9 @@ export default function Postcard({ email, linkedin, linkedinLabel, github, githu
         </div>
       </div>
       <div className="pc-actions">
-        <a className="pill" href={`mailto:${email}`}>Email me</a>
+        <a className="pill" href={`mailto:${email}`} data-track="button_email">Email me</a>
         <button className="pill line" onClick={copy} aria-live="polite">{copied ? "Copied" : "Copy email"}</button>
-        <button className="pill line turn-card" onClick={() => setTurned((t) => !t)}>
+        <button className="pill line turn-card" onClick={() => { track("turn_postcard"); setTurned((t) => !t); }}>
           {turned ? "Turn it back" : "Turn the postcard over"}
         </button>
       </div>

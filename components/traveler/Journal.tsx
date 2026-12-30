@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { journeyStops as STOPS, type JourneyStop } from "@/data/traveler";
+import { track } from "@/lib/track";
 
 const MONTHS: Record<string, number> = { Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5, Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11 };
 const monthIndex = (t: string) => {
@@ -49,6 +50,7 @@ export default function Journal() {
   const show = (i: number) => {
     const n = Math.max(0, Math.min(STOPS.length - 1, i));
     if (n === idx) return;
+    track(`stop_${STOPS[n].short}`);
     setIdx(n);
     setChanges((c) => c + 1);
     // Phone: the header is pinned, so if the reader is partway down a long entry,

@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { LOGIN_COOKIE, OWNER_GITHUB_ID, SESSION_COOKIE, SESSION_SECONDS, cookieOptions, loginConfig, originOf, same, seal, unseal } from "@/lib/visitors";
+import { LOGIN_COOKIE, OWNER_GITHUB_ID, SESSION_COOKIE, SESSION_SECONDS, cookieOptions, db, hashed, logLogin, loginConfig, originOf, same, seal, unseal } from "@/lib/visitors";
 
 export const dynamic = "force-dynamic";
 
@@ -15,10 +15,21 @@ export async function GET(req: NextRequest) {
   const config = loginConfig();
   if (!config) return finish("?error=setup");
 
+  // The same hourly limit as signing in, so this address can't be hammered either.
+  if ((await db<boolean>("vs_login_ok", { p_ip_hash: hashed("callback", req)?.slice(0, 32) ?? null })) !== true) {
+    await logLogin(req, "blocked");
+    return finish("?error=limit");
+  }
+
   // The state must match the one this browser started with, or someone else started this sign-in.
   const started = unseal("login", req.cookies.get(LOGIN_COOKIE)?.value, config.sessionSecret);
   const state = req.nextUrl.searchParams.get("state"), code = req.nextUrl.searchParams.get("code");
-  if (!started || !state || !code || !same(state, String(started.state))) return finish("?error=failed");
+  if (!started || !state || !same(state, String(started.state))) {
+    await logLogin(req, "forged");
+    return finish("?error=failed");
+  }
+  const failed = async () => { await logLogin(req, "failed"); return finish("?error=failed"); };
+  if (!code) return failed();
 
   try {
     const tokenRes = await fetch("https://github.com/login/oauth/access_token", {
@@ -30,17 +41,22 @@ export async function GET(req: NextRequest) {
       }),
     });
     const token = (await tokenRes.json())?.access_token;
-    if (typeof token !== "string") return finish("?error=failed");
+    if (typeof token !== "string") return failed();
     const userRes = await fetch("https://api.github.com/user", {
       cache: "no-store", signal: AbortSignal.timeout(8000),
       headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "User-Agent": "fareeslab-portfolio" },
     });
-    if (!userRes.ok) return finish("?error=failed");
-    if ((await userRes.json())?.id !== OWNER_GITHUB_ID) return finish("?error=denied");
+    if (!userRes.ok) return failed();
+    const user = await userRes.json();
+    if (user?.id !== OWNER_GITHUB_ID) {
+      await logLogin(req, "denied", String(user?.login ?? ""));
+      return finish("?error=denied");
+    }
   } catch {
-    return finish("?error=failed");
+    return failed();
   }
 
+  await logLogin(req, "ok");
   const res = finish();
   res.cookies.set(SESSION_COOKIE, seal("session", { id: OWNER_GITHUB_ID }, SESSION_SECONDS, config.sessionSecret), cookieOptions(SESSION_SECONDS));
   return res;

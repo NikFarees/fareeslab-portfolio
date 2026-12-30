@@ -6,6 +6,7 @@ import Emblem from "../Emblem";
 import Stamp from "../Stamp";
 import type { PassportProject } from "../Passport";
 import { noScreenshot } from "@/data/traveler";
+import { useSeen } from "@/lib/track";
 
 const ROT = [-9, 7, -4, 10, -12];
 const INKS = ["", "dark", "gold"] as const;
@@ -20,6 +21,8 @@ export default function PassportDeck({ projects }: { projects: PassportProject[]
   const deck = useRef<HTMLDivElement>(null);
   const list = projects.filter((p) => (group === "client" ? p.client : !p.client));
   const clientCount = projects.filter((p) => p.client).length;
+
+  useSeen(at > 0 && list[at - 1] ? `passport_${list[at - 1].slug}` : null, 1200);
 
   useEffect(() => {
     const el = deck.current;

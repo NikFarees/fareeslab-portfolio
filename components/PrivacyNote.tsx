@@ -4,7 +4,7 @@ import { site } from "@/data/site";
 export default function PrivacyNote() {
   return (
     <>
-      This site counts visits, link clicks and rough location (city), without storing your IP address.
+      This site counts visits, what gets clicked and rough location (city), without storing your IP address.
       {site.clarityId && (
         <>
           {" "}Microsoft Clarity also records how pages are used, with cookies.{" "}

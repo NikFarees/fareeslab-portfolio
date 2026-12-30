@@ -67,7 +67,8 @@ The image uses Next.js **standalone output** (`output: "standalone"` in `next.co
 
 ## Visitors page
 
-`/visitors` is a private page with visits, link clicks and sections seen. Only the owner's GitHub account can open it.
+`/visitors` is a private page with four views: Overview, Actions (every click, copy, download and picture opened, and by whom), Visits, and Bots (with sign-in tries). Only the owner's GitHub account can open it, and search engines are told not to list it.
+`lib/track.ts` sends the actions, and `app/visitors/data.ts` turns their labels into words.
 It needs these server variables, on top of the guestbook's:
 
 | Variable | What it is |
