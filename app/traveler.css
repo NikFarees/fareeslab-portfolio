@@ -325,7 +325,8 @@ section.block { padding: 110px 0; position: relative; }
 .pc-front .city { font-family: var(--font-gloock), Georgia, serif; font-size: 96px; line-height: .9; }
 .pc-front svg { position: absolute; right: 30px; bottom: 0; width: 330px; opacity: .9; }
 .pc-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 30px; }
-footer { text-align: center; color: var(--soft); font-size: 14px; padding: 20px 0 46px; }
+footer { text-align: center; color: var(--soft); font-size: 14px; padding: 20px 0 6px; }
+.privacy-note { text-align: center; color: var(--soft); font-size: 13px; padding: 0 20px 46px; }
 
 @keyframes thud { 0% { opacity: 0; transform: rotate(var(--r)) scale(1.9); } 55% { opacity: .95; transform: rotate(var(--r)) scale(.95); } 100% { opacity: .86; transform: rotate(var(--r)) scale(1); } }
 @media (prefers-reduced-motion: no-preference) { .stamp.in { animation: thud .38s cubic-bezier(.3,.7,.4,1) both; animation-delay: var(--d, 0s); } }

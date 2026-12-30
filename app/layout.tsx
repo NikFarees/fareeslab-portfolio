@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { GeistMono } from "geist/font/mono";
 import { Gloock, Hanken_Grotesk, IBM_Plex_Mono, Kalam, Special_Elite } from "next/font/google";
+import Analytics from "@/components/Analytics";
 import { site } from "@/data/site";
 
 // Display serif, body sans, handwriting, typewriter, and a mono face for the passport's code line.
@@ -54,7 +55,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       lang="en"
       className={`${gloock.variable} ${hanken.variable} ${kalam.variable} ${elite.variable} ${plex.variable} ${GeistMono.variable}`}
     >
-      <body>{children}</body>
+      <body>
+        {children}
+        <Analytics />
+      </body>
     </html>
   );
 }

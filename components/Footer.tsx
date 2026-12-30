@@ -1,3 +1,4 @@
+import PrivacyNote from "@/components/PrivacyNote";
 import { site } from "@/data/site";
 
 export default function Footer() {
@@ -31,6 +32,7 @@ export default function Footer() {
             Email
           </a>
         </div>
+        <p className="basis-full text-[12.5px] text-ink-soft"><PrivacyNote /></p>
       </div>
     </footer>
   );

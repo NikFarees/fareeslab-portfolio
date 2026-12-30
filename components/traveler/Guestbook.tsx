@@ -387,7 +387,7 @@ function ago(iso: string) {
 
 function Designer({ picked, country }: { picked: Picked; country: string | null }) {
   return (
-    <div className="gb-designer">
+    <div className="gb-designer" data-clarity-mask="true">
       <Stamp design={picked} className="gb-preview" />
       <div className="gb-controls">
         <div className="gb-row" role="group" aria-label="Shape">
@@ -462,7 +462,7 @@ function NoteForm() {
   if (status === "held") return <p className="gb-thanks">Thanks! Your note shows once I&apos;ve read it.</p>;
 
   return (
-    <form className="gb-form" onSubmit={submit}>
+    <form className="gb-form" data-clarity-mask="true" onSubmit={submit}>
       <div className="gb-form-head">
         <p className="gb-thanks">Add your own note?</p>
         <button type="button" className="gb-x" onClick={() => set({ noteOpen: false })} aria-label="Close the note">×</button>
@@ -591,7 +591,7 @@ export default function Guestbook() {
           {!mine && <p className="gb-sub">{sub}</p>}
 
           {mine && (
-            <div className="gb-mine">
+            <div className="gb-mine" data-clarity-mask="true">
               {own && <Stamp design={own} className="gb-mine-stamp" />}
               <p className="gb-mine-cap">Pressed today{country ? ` from ${country}` : ""}. One stamp a day, so come back tomorrow.</p>
             </div>
@@ -616,7 +616,7 @@ export default function Guestbook() {
 
           <div className="gb-desk-only">{actions}</div>
           {mine?.note && (
-            <figure className="gb-mine-note">
+            <figure className="gb-mine-note" data-clarity-mask="true">
               <blockquote>{mine.note.body}</blockquote>
               <figcaption>{mine.note.name}, your note</figcaption>
             </figure>

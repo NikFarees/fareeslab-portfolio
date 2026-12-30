@@ -16,6 +16,7 @@ import AppPostcard from "@/components/traveler/app/AppPostcard";
 import { APP_BOOT_SCRIPT } from "@/components/traveler/app/tabs";
 import { projects } from "@/data/projects";
 import { site } from "@/data/site";
+import PrivacyNote from "@/components/PrivacyNote";
 import { noScreenshot, projectStamps } from "@/data/traveler";
 import { resolveProjectImages } from "@/lib/project-images";
 
@@ -212,6 +213,7 @@ export default function Home() {
       </main>
 
       <footer data-panel="contact">Nik Farees, 2026. Built with Next.js, hosted with Docker.</footer>
+      <p className="privacy-note" data-panel="contact"><PrivacyNote /></p>
 
       <AppTabBar />
       <CaseDrawer projects={drawerProjects} />
