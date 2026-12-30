@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-const STOPS = ["top", "work", "achievements", "journey", "contact"];
+const STOPS = ["top", "work", "achievements", "journey", "contact", "guestbook"];
 
 /**
  * A dotted flight route down the left edge, through every section, with a plane that
@@ -21,9 +21,14 @@ export default function FlightPath() {
       if (!wide.matches) return setLayout(null);
       const h = document.documentElement.scrollHeight;
       const ys = STOPS.map((id) => (document.getElementById(id)?.getBoundingClientRect().top ?? 0) + scrollY + 60);
-      let d = `M 60 ${ys[0]}`;
-      for (let i = 1; i < ys.length; i++) {
-        const a = ys[i - 1], b = ys[i], m = (a + b) / 2;
+      // Past the last stop the route runs on to the foot of the guestbook, so the plane
+      // is still in view when the page is scrolled all the way down.
+      const last = ys[ys.length - 1];
+      const end = (document.getElementById("guestbook")?.getBoundingClientRect().bottom ?? 0) + scrollY;
+      const points = end > last ? [...ys, end] : ys;
+      let d = `M 60 ${points[0]}`;
+      for (let i = 1; i < points.length; i++) {
+        const a = points[i - 1], b = points[i], m = (a + b) / 2;
         d += ` C ${i % 2 ? 105 : 15} ${a + (m - a) * 0.6}, ${i % 2 ? 15 : 105} ${m + (b - m) * 0.4}, 60 ${b}`;
       }
       setLayout((old) => (old && old.d === d && old.h === h ? old : { h, d, ys }));
