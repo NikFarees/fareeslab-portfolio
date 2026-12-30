@@ -24,10 +24,11 @@ body:has(.vs) { margin: 0; background: #E6DAC2; }
 .vs-ranges a { padding: 7px 15px; border-radius: 999px; text-decoration: none; font-size: 14px; font-weight: 500; border: 1px solid var(--line); }
 .vs-ranges a[aria-current] { background: #561020; color: var(--paper); }
 
-.vs-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 14px; }
+.vs-tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-bottom: 14px; }
 .vs-tiles > div, .vs-card { background: var(--paper); border-radius: 12px; padding: 18px 20px; }
 .vs-tiles dt { font-size: 14px; color: var(--soft); }
 .vs-tiles dd { font-size: 34px; font-weight: 600; line-height: 1.15; }
+.vs h2.vs-h { font-size: 20px; margin: 28px 0 12px; }
 .vs-card { margin-bottom: 14px; min-width: 0; }
 .vs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; margin-bottom: 14px; }
 .vs-grid .vs-card { margin: 0; }
@@ -61,6 +62,7 @@ body:has(.vs) { margin: 0; background: #E6DAC2; }
 @media (max-width: 640px) {
   .vs { padding: 26px 16px 60px; }
   .vs-tiles { grid-template-columns: 1fr 1fr; }
+  .vs-tiles > :last-child { grid-column: 1 / -1; }
   .vs-visits summary { grid-template-columns: 1fr auto; }
   .vs-visits summary span { grid-row: 2; grid-column: 1 / -1; }
 }

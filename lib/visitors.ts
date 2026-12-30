@@ -2,6 +2,7 @@
 import "server-only";
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import type { NextRequest } from "next/server";
+import type { BotKind } from "@/lib/bots";
 
 /** The one GitHub account allowed in. The number never changes, even if the username does. */
 export const OWNER_GITHUB_ID = 111117410;
@@ -66,7 +67,7 @@ export function hashed(use: string, req: NextRequest, extra = "") {
 }
 
 /** Call one of the vs_ database functions. They only answer to the server's secret. */
-export async function db<T>(fn: "vs_track" | "vs_login_ok" | "vs_report", args: Record<string, unknown>): Promise<T | null> {
+export async function db<T>(fn: "vs_track" | "vs_login_ok" | "vs_report" | "vs_bots", args: Record<string, unknown>): Promise<T | null> {
   const base = process.env.SUPABASE_URL, key = process.env.SUPABASE_ANON_KEY, secret = process.env.GUESTBOOK_SECRET;
   if (!base || !key || !secret) return null;
   try {
@@ -80,6 +81,13 @@ export async function db<T>(fn: "vs_track" | "vs_login_ok" | "vs_report", args: 
     return null;
   }
 }
+
+export type BotReport = {
+  total: number;
+  kinds: { name: BotKind; n: number }[];
+  names: { name: string; kind: BotKind; n: number; last: string }[];
+  probes: Count[];
+};
 
 type Count = { name: string | null; n: number };
 export type Report = {

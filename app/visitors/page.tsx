@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import "./visitors.css";
 import SkipMe from "./SkipMe";
+import { BOT_KINDS } from "@/lib/bots";
 import { site } from "@/data/site";
-import { SESSION_COOKIE, db, isOwner, type Report } from "@/lib/visitors";
+import { SESSION_COOKIE, db, isOwner, type BotReport, type Report } from "@/lib/visitors";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Visitors", description: "Private page.", robots: { index: false, follow: false } };
@@ -43,7 +44,7 @@ export default async function Visitors({ searchParams }: { searchParams: Search 
   }
 
   const days = RANGES.find(([d]) => String(d) === searchParams.days)?.[0] ?? 7;
-  const r = await db<Report>("vs_report", { p_days: days });
+  const [r, bots] = await Promise.all([db<Report>("vs_report", { p_days: days }), db<BotReport>("vs_bots", { p_days: days })]);
   return (
     <main className="vs">
       <SkipMe />
@@ -58,19 +59,19 @@ export default async function Visitors({ searchParams }: { searchParams: Search 
       <nav className="vs-ranges" aria-label="Period">
         {RANGES.map(([d, name]) => <a key={d} href={`/visitors?days=${d}`} aria-current={d === days ? "page" : undefined}>{name}</a>)}
       </nav>
-      {r ? <Dashboard r={r} /> : <p className="vs-error" role="alert">Couldn&apos;t load the numbers. Refresh to try again.</p>}
+      {r ? <Dashboard r={r} bots={bots} /> : <p className="vs-error" role="alert">Couldn&apos;t load the numbers. Refresh to try again.</p>}
     </main>
   );
 }
 
-function Dashboard({ r }: { r: Report }) {
+function Dashboard({ r, bots }: { r: Report; bots: BotReport | null }) {
   const top = Math.max(1, ...r.days.map((d) => d.visitors));
   const every = Math.ceil(r.days.length / 7);
   return (
     <>
       <dl className="vs-tiles">
-        {([["Visitors", r.visitors], ["Page views", r.views], ["Link clicks", r.clicks], ["Downloads", r.downloads]] as const).map(([name, n]) => (
-          <div key={name}><dt>{name}</dt><dd>{n.toLocaleString("en")}</dd></div>
+        {([["Visitors", r.visitors], ["Page views", r.views], ["Link clicks", r.clicks], ["Downloads", r.downloads], ["Bot requests", bots?.total ?? null]] as const).map(([name, n]) => (
+          <div key={name}><dt>{name}</dt><dd>{n === null ? "–" : n.toLocaleString("en")}</dd></div>
         ))}
       </dl>
 
@@ -127,6 +128,15 @@ function Dashboard({ r }: { r: Report }) {
           ))}
         </ul>
       </section>
+      <h2 className="vs-h">Bots <small>not counted as visitors</small></h2>
+      {bots ? (
+        <div className="vs-grid">
+          <List title="Kinds of bot" note="requests" rows={bots.kinds.map((x) => [BOT_KINDS[x.name] ?? x.name, x.n])} empty="No bots yet." />
+          <List title="Which bots" note="requests" rows={bots.names.map((x) => [x.kind === "scanner" ? `${x.name}, scanning` : x.name, x.n])} empty="No bots yet." />
+          <List title="Weak spots they tried" note="requests" rows={bots.probes.map((x) => [x.name ?? "", x.n])} empty="Nobody has tried." />
+        </div>
+      ) : <p className="vs-error" role="alert">Couldn&apos;t load the bots. Refresh to try again.</p>}
+      <p className="vs-foot">Bots are named by what they call themselves, and one that poses as a normal browser can be missed.</p>
       <p className="vs-foot">Times are Kuala Lumpur time. Someone who returns on another day counts again. Kept for 90 days.</p>
     </>
   );
