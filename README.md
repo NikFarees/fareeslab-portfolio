@@ -65,6 +65,21 @@ The image uses Next.js **standalone output** (`output: "standalone"` in `next.co
 
 ---
 
+## Visitors page
+
+`/visitors` is a private page with visits, link clicks and sections seen. Only the owner's GitHub account can open it.
+It needs these server variables, on top of the guestbook's:
+
+| Variable | What it is |
+|---|---|
+| `VISITORS_GITHUB_CLIENT_ID` | From a GitHub OAuth app with the callback `https://www.fareeslab.dev/api/visitors/callback` |
+| `VISITORS_GITHUB_CLIENT_SECRET` | From the same app |
+| `VISITORS_SESSION_SECRET` | 32 or more random characters (`openssl rand -base64 48`). Change it to sign out everywhere |
+
+Visits are only recorded on the live Vercel site. Set `TRACK_LOCAL=1` to record from a local server.
+
+---
+
 ## Project structure
 
 ```

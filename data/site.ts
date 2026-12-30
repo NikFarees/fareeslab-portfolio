@@ -104,6 +104,9 @@ export const site = {
     cv: { href: "/docs/Nik-Farees-CV.pdf", label: "Full CV", note: "3 pages" },
   },
 
+  /** Microsoft Clarity project ID (public). Empty turns Clarity off. */
+  clarityId: "" as string,
+
   contact: {
     email: "nfarees.faizal@gmail.com",
     github: "https://github.com/NikFarees",
