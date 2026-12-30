@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
 import {
   BOTTOM_MAX, INKS, INK_NAMES, NAME_MAX, NOTE_MAX, PER_PAGE, PRESETS, SHAPES, SHAPE_LABELS, TOP_MAX, UNDO_MINUTES,
-  designOf, withCountry, type Design, type GuestbookData, type PlacedStamp, type Shape,
+  designOf, withCountry, type Design, type GuestbookData, type PlacedStamp, type Preset, type Shape,
 } from "@/lib/guestbook";
 
 /* ---------- one shared store, so the phone Home button and the book stay in step ---------- */
@@ -20,8 +20,9 @@ type State = {
   msg: string;
   tab: "stamps" | "notes"; // which side of the visitors' page is showing
   noteFresh: boolean; // the newest note was just written here
+  presets: Preset[]; // the gallery, in a new order on every visit
 };
-const EMPTY: State = { data: null, failed: false, mine: null, picked: null, noteOpen: false, fresh: null, msg: "", tab: "stamps", noteFresh: false };
+const EMPTY: State = { data: null, failed: false, mine: null, picked: null, noteOpen: false, fresh: null, msg: "", tab: "stamps", noteFresh: false, presets: PRESETS };
 let state: State = EMPTY;
 const subs = new Set<() => void>();
 const set = (s: Partial<State>) => { state = { ...state, ...s }; subs.forEach((f) => f()); };
@@ -56,9 +57,20 @@ const post = (body: object) =>
   fetch("/api/guestbook", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 const total = (d: GuestbookData) => Object.values(d.counts).reduce((n, c) => n + c, 0);
 
+function shuffled<T>(list: readonly T[]): T[] {
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
 function load() {
   if (loading || state.data) return;
   loading = true;
+  // Shuffled here, not while rendering, so the server and the browser first draw the same order.
+  set({ presets: shuffled(PRESETS) });
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) || "null");
     if (saved?.day === today() && typeof saved.kind === "string") set({ mine: { kind: saved.kind, id: saved.id, token: saved.token, at: saved.at ?? 0, design: saved.design, note: saved.note }, noteOpen: !saved.note });
@@ -219,11 +231,34 @@ function Outline({ shape }: { shape: Shape }) {
           <rect x="22" y="21" width="76" height="58" rx="2" strokeWidth="1.2" strokeDasharray="4 3" />
         </>
       );
+    case "heart":
+      return (
+        <g strokeLinejoin="round">
+          <path d="M60 94 C36 77 7 58 7 33 C7 17 19 7 33 7 C45 7 55 13 60 22 C65 13 75 7 87 7 C101 7 113 17 113 33 C113 58 84 77 60 94 Z" strokeWidth="3.2" />
+          <path d="M60 86.5 C39 71.5 13 54 13 33 C13 20.5 22.5 13 33 13 C45 13 54 20 60 32 C66 20 75 13 87 13 C97.5 13 107 20.5 107 33 C107 54 81 71.5 60 86.5 Z" strokeWidth="1.2" />
+        </g>
+      );
+    case "star":
+      return (
+        <g strokeLinejoin="round">
+          <polygon points="60.0,3.8 80.4,26.7 108.5,39.0 93.0,65.5 90.0,96.1 60.0,89.5 30.0,96.1 27.0,65.5 11.5,39.0 39.6,26.7" strokeWidth="3.2" />
+          <polygon points="60.0,9.8 78.0,30.0 102.8,40.9 89.1,64.3 86.5,91.2 60.0,85.4 33.5,91.2 30.9,64.3 17.2,40.9 42.0,30.0" strokeWidth="1.2" />
+        </g>
+      );
+    case "bubble":
+      return (
+        <g strokeLinejoin="round">
+          <path d="M22 9 H98 A16 16 0 0 1 114 25 V58 A16 16 0 0 1 98 74 H52 L30 92 V74 H22 A16 16 0 0 1 6 58 V25 A16 16 0 0 1 22 9 Z" strokeWidth="3.2" />
+          <rect x="12" y="15" width="96" height="53" rx="10" strokeWidth="1.2" />
+        </g>
+      );
   }
 }
 
 /** Width the words can use inside each shape. */
-const ROOM: Record<Shape, number> = { circle: 60, rect: 84, oval: 76, hex: 66, ticket: 62 };
+const ROOM: Record<Shape, number> = { circle: 60, rect: 84, oval: 76, hex: 66, ticket: 62, heart: 66, star: 50, bubble: 84 };
+/** How far the words move up or down to sit in the widest part of the shape. */
+const SHIFT: Partial<Record<Shape, number>> = { heart: -5, bubble: -10 };
 
 function Stamp({ design, className = "" }: { design: Design; className?: string }) {
   const room = ROOM[design.shape];
@@ -231,13 +266,14 @@ function Stamp({ design, className = "" }: { design: Design; className?: string 
   const topSize = Math.min(21, room / (0.54 * Math.max(top.length, 1)));
   const bottomSize = Math.min(11, room / (0.56 * Math.max(design.bottom.length, 1)));
   const color = INKS[design.color];
+  const shift = SHIFT[design.shape] ?? 0;
   return (
     <svg className={`gb-stamp ${className}`} viewBox="0 0 120 100" aria-hidden="true">
       <g fill="none" stroke={color}><Outline shape={design.shape} /></g>
       <g fill={color} textAnchor="middle">
-        <text x="60" y={design.bottom ? 51 : 57} fontSize={topSize} style={{ fontFamily: "var(--font-gloock), Georgia, serif" }}>{top}</text>
+        <text x="60" y={(design.bottom ? 51 : 57) + shift} fontSize={topSize} style={{ fontFamily: "var(--font-gloock), Georgia, serif" }}>{top}</text>
         {design.bottom && (
-          <text x="60" y="66" fontSize={bottomSize} style={{ fontFamily: "var(--font-elite), monospace" }}>{design.bottom}</text>
+          <text x="60" y={66 + shift} fontSize={bottomSize} style={{ fontFamily: "var(--font-elite), monospace" }}>{design.bottom}</text>
         )}
       </g>
     </svg>
@@ -267,7 +303,7 @@ const MAX_TILT = 18;
 const GAP = 0.8; // breathing room between stamps
 const CHOICES = 6; // of this many clear spots, take the one furthest from the others
 /** Each outline's size in the stamp's 120 x 100 drawing, stroke included. */
-const BOX: Record<Shape, [number, number]> = { circle: [93, 93], rect: [113, 77], oval: [115, 83], hex: [115, 87], ticket: [111, 75] };
+const BOX: Record<Shape, [number, number]> = { circle: [93, 93], rect: [113, 77], oval: [115, 83], hex: [115, 87], ticket: [111, 75], heart: [110, 91], star: [101, 96], bubble: [112, 87] };
 
 type Box = { x: number; y: number; w: number; h: number; r: number };
 type Spot = { x: number; y: number; rot: number; size: number };
@@ -517,7 +553,7 @@ function Ledger({ data, noteFresh }: { data: GuestbookData; noteFresh: boolean }
 }
 
 export default function Guestbook() {
-  const { data, failed, mine, picked, noteOpen, fresh, msg, tab, noteFresh } = useGuestbook();
+  const { data, failed, mine, picked, noteOpen, fresh, msg, tab, noteFresh, presets } = useGuestbook();
   if (failed) return null;
 
   const n = data ? total(data) : 0;
@@ -567,7 +603,7 @@ export default function Guestbook() {
                 onClick={() => pick({ shape: "circle", color: "wine", top: "", bottom: country ? `from ${country}` : "" })}>
                 <span>+</span>Make your own
               </button>
-              {PRESETS.map((p) => (
+              {presets.map((p) => (
                 <button key={p.id} type="button" className="gb-tile" role="listitem" disabled={!data}
                   aria-label={`${p.top} ${withCountry(p.bottom, country)}`}
                   onClick={() => pick({ ...p, bottom: withCountry(p.bottom, country), preset: p.id })}>

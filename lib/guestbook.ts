@@ -1,8 +1,9 @@
 /** Guestbook: stamp designs, limits, and the shapes the API returns. */
 
-export const SHAPES = ["circle", "rect", "oval", "hex", "ticket"] as const;
+/** Matches stamps_shape_check in the database: add a shape there first. */
+export const SHAPES = ["circle", "rect", "oval", "hex", "ticket", "heart", "star", "bubble"] as const;
 export type Shape = (typeof SHAPES)[number];
-export const SHAPE_LABELS: Record<Shape, string> = { circle: "Round", rect: "Square", oval: "Oval", hex: "Hexagon", ticket: "Ticket" };
+export const SHAPE_LABELS: Record<Shape, string> = { circle: "Round", rect: "Square", oval: "Oval", hex: "Hexagon", ticket: "Ticket", heart: "Heart", star: "Star", bubble: "Speech bubble" };
 
 export const INKS = {
   wine: "#7E1F33",
@@ -56,6 +57,12 @@ export const PRESETS: Preset[] = [
   { id: "passing", shape: "oval", color: "teal", top: "Just", bottom: "passing by" },
   { id: "wow", shape: "hex", color: "amber", top: "Wow", bottom: "just wow" },
   { id: "keepgoing", shape: "ticket", color: "green", top: "Keep", bottom: "going" },
+  { id: "love", shape: "heart", color: "wine", top: "Love", bottom: "this site" },
+  { id: "muchlove", shape: "heart", color: "plum", top: "Much love", bottom: "from {cc}" },
+  { id: "goldstar", shape: "star", color: "amber", top: "Gold star", bottom: "for you" },
+  { id: "superb", shape: "star", color: "navy", top: "Superb", bottom: "top marks" },
+  { id: "hey", shape: "bubble", color: "teal", top: "Hey Nik", bottom: "nice to meet you" },
+  { id: "boleh", shape: "bubble", color: "green", top: "Boleh", bottom: "lah" },
 ];
 
 export const presetById = (id: string) => PRESETS.find((p) => p.id === id);
