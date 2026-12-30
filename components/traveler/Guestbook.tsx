@@ -5,6 +5,7 @@ import {
   BOTTOM_MAX, INKS, INK_NAMES, NAME_MAX, NOTE_MAX, PER_PAGE, PRESETS, SHAPES, SHAPE_LABELS, TOP_MAX, UNDO_MINUTES,
   designOf, withCountry, type Design, type GuestbookData, type PlacedStamp, type Preset, type Shape,
 } from "@/lib/guestbook";
+import { track } from "@/lib/track";
 
 /* ---------- one shared store, so the phone Home button and the book stay in step ---------- */
 
@@ -145,6 +146,7 @@ async function placeNow(design: Picked) {
     }
     const mine = { kind, id: res.id, token: res.token, at: Date.now(), design };
     save(mine);
+    track("stamp");
     const cur = state.data!;
     set({ mine, fresh: res.id, data: { ...cur, stamps: cur.stamps.map((s) => (s.id === temp ? { ...s, id: res.id } : s)) } });
   } catch {
@@ -165,6 +167,7 @@ async function placeChecked(design: Picked, stamp: PlacedStamp, top: string, bot
     const placed = { ...stamp, id: res.id };
     const mine = { kind: "custom", id: res.id, token: res.token, at: Date.now(), design };
     save(mine);
+    track("stamp");
     set({
       picked: null, fresh: res.id, noteOpen: true, mine,
       data: {
@@ -443,6 +446,7 @@ function NoteForm() {
         return setStatus("error");
       }
       setStatus(res.posted ? "posted" : "held");
+      track("note");
       if (m) {
         const mine = { ...m, note: { name: name.trim(), body: body.trim() } };
         save(mine);

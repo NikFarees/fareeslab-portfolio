@@ -2,7 +2,6 @@
 import "server-only";
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import type { NextRequest } from "next/server";
-import type { BotKind } from "@/lib/bots";
 
 /** The one GitHub account allowed in. The number never changes, even if the username does. */
 export const OWNER_GITHUB_ID = 111117410;
@@ -67,7 +66,7 @@ export function hashed(use: string, req: NextRequest, extra = "") {
 }
 
 /** Call one of the vs_ database functions. They only answer to the server's secret. */
-export async function db<T>(fn: "vs_track" | "vs_login_ok" | "vs_report" | "vs_bots", args: Record<string, unknown>): Promise<T | null> {
+export async function db<T>(fn: "vs_track" | "vs_login_ok" | "vs_visits" | "vs_bot_log" | "vs_logins" | "vs_login_event", args: Record<string, unknown>): Promise<T | null> {
   const base = process.env.SUPABASE_URL, key = process.env.SUPABASE_ANON_KEY, secret = process.env.GUESTBOOK_SECRET;
   if (!base || !key || !secret) return null;
   try {
@@ -82,22 +81,28 @@ export async function db<T>(fn: "vs_track" | "vs_login_ok" | "vs_report" | "vs_b
   }
 }
 
-export type BotReport = {
-  total: number;
-  kinds: { name: BotKind; n: number }[];
-  names: { name: string; kind: BotKind; n: number; last: string }[];
-  probes: Count[];
-};
+export function browserOf(ua: string) {
+  if (/Edg\//.test(ua)) return "Edge";
+  if (/OPR\//.test(ua)) return "Opera";
+  if (/SamsungBrowser/.test(ua)) return "Samsung";
+  if (/Firefox|FxiOS/.test(ua)) return "Firefox";
+  if (/Chrome|CriOS/.test(ua)) return "Chrome";
+  if (/Safari/.test(ua)) return "Safari";
+  return "Other";
+}
+export const deviceOf = (ua: string) => (/iPad|Tablet|Android(?!.*Mobile)/.test(ua) ? "Tablet" : /Mobi|iPhone/.test(ua) ? "Phone" : "Desktop");
 
-type Count = { name: string | null; n: number };
-export type Report = {
-  visitors: number; views: number; clicks: number; downloads: number;
-  days: { day: string; visitors: number; views: number }[];
-  links: (Count & { people: number })[];
-  sections: Count[]; pages: Count[]; countries: Count[]; cities: Count[]; referrers: Count[]; devices: Count[];
-  recent: {
-    visitor: string; first: string; last: string; country: string | null; city: string | null;
-    device: string | null; browser: string | null; referrer: string | null;
-    steps: { kind: "view" | "section" | "click"; path: string; label: string | null; at: string }[];
-  }[];
-};
+export function cityOf(req: NextRequest) {
+  try { return decodeURIComponent(req.headers.get("x-vercel-ip-city") ?? "").slice(0, 60); } catch { return ""; }
+}
+
+/** Keep a record of a try at signing in: what happened, from where, and never the address itself. */
+export async function logLogin(req: NextRequest, outcome: "started" | "ok" | "denied" | "blocked" | "forged" | "failed", account = "") {
+  if (process.env.VERCEL_ENV !== "production" && process.env.TRACK_LOCAL !== "1") return;
+  const ua = req.headers.get("user-agent") ?? "";
+  await db("vs_login_event", {
+    p_outcome: outcome, p_who: hashed("login", req)?.slice(0, 8) ?? "00000000", p_account: account,
+    p_country: req.headers.get("x-vercel-ip-country")?.toUpperCase() ?? null, p_city: cityOf(req),
+    p_device: ua ? `${deviceOf(ua)}, ${browserOf(ua)}` : "No name given",
+  });
+}

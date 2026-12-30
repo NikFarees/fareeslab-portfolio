@@ -1,26 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { db, hashed } from "@/lib/visitors";
+import { browserOf, cityOf, db, deviceOf, hashed } from "@/lib/visitors";
 
 export const dynamic = "force-dynamic";
 
 const KINDS = ["view", "section", "click"];
 const BOT = /bot|crawl|spider|slurp|preview|headless|lighthouse|monitor|curl|wget|python/i;
 const text = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/[\u0000-\u001F\u007F]/g, "").trim().slice(0, max) : "");
-
-function browserOf(ua: string) {
-  if (/Edg\//.test(ua)) return "Edge";
-  if (/OPR\//.test(ua)) return "Opera";
-  if (/SamsungBrowser/.test(ua)) return "Samsung";
-  if (/Firefox|FxiOS/.test(ua)) return "Firefox";
-  if (/Chrome|CriOS/.test(ua)) return "Chrome";
-  if (/Safari/.test(ua)) return "Safari";
-  return "Other";
-}
-const deviceOf = (ua: string) => (/iPad|Tablet|Android(?!.*Mobile)/.test(ua) ? "Tablet" : /Mobi|iPhone/.test(ua) ? "Phone" : "Desktop");
-
-function cityOf(req: NextRequest) {
-  try { return text(decodeURIComponent(req.headers.get("x-vercel-ip-city") ?? ""), 60); } catch { return ""; }
-}
 
 /** One visit event. Always answers the same, so it tells a prober nothing. */
 export async function POST(req: NextRequest) {

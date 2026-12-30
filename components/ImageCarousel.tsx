@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useCallback } from "react";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
+import { useSeen } from "@/lib/track";
 
 type WindowState = "open" | "minimized" | "closed";
 
@@ -15,6 +17,11 @@ export default function ImageCarousel({ images, alt, url = "fareeslab.dev" }: Pr
   const [index, setIndex] = useState(0);
   const [lightbox, setLightbox] = useState(false);
   const [windowState, setWindowState] = useState<WindowState>("open");
+
+  // The first picture shows by itself, so only the ones people move to count.
+  const slug = usePathname().split("/").pop();
+  useSeen(index > 0 ? `image_${slug}_${index + 1}` : null);
+  useSeen(lightbox ? `zoom_${slug}_${index + 1}` : null, 300);
 
   const prev = useCallback(
     () => setIndex((i) => (i - 1 + images.length) % images.length),

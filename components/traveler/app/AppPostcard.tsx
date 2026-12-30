@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { track } from "@/lib/track";
 
 type Props = { email: string; linkedin: string; linkedinLabel: string; github: string; githubLabel: string };
 
@@ -10,6 +11,7 @@ export default function AppPostcard({ email, linkedin, linkedinLabel, github, gi
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(email);
+      track("copy_email");
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
@@ -34,7 +36,7 @@ export default function AppPostcard({ email, linkedin, linkedinLabel, github, gi
         </div>
       </div>
       <div className="ma-cta">
-        <a className="ma-btn" href={`mailto:${email}`}>Email me</a>
+        <a className="ma-btn" href={`mailto:${email}`} data-track="button_email">Email me</a>
         <button type="button" className="ma-btn line" onClick={copy} aria-live="polite">{copied ? "Copied" : "Copy email"}</button>
       </div>
     </div>

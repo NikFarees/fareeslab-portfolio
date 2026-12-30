@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import { useSeen } from "@/lib/track";
 
 export type DrawerProject = {
   slug: string;
@@ -33,6 +34,8 @@ export default function CaseDrawer({ projects }: { projects: DrawerProject[] }) 
   const opener = useRef<HTMLElement | null>(null);
   const drag = useRef<{ y: number; dy: number } | null>(null);
   const p = projects.find((x) => x.slug === slug);
+  const [shot, setShot] = useState(0);
+  useSeen(open && slug && shot > 0 ? `image_${slug}_${shot + 1}` : null);
 
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
@@ -41,6 +44,7 @@ export default function CaseDrawer({ projects }: { projects: DrawerProject[] }) 
       e.preventDefault();
       opener.current = t;
       setSlug(t.dataset.case!);
+      setShot(0);
       setOpen(true);
     };
     const onHash = () => setOpen(false);
@@ -97,7 +101,12 @@ export default function CaseDrawer({ projects }: { projects: DrawerProject[] }) 
         {p && (
           <div className="ma-body" ref={body}>
             {p.images.length > 0 ? (
-              <div className="ma-gallery">
+              <div className="ma-gallery" onScroll={(e) => {
+                const g = e.currentTarget;
+                const mid = g.getBoundingClientRect().left + g.clientWidth / 2;
+                const off = Array.from(g.children, (c) => { const r = c.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - mid); });
+                setShot(off.indexOf(Math.min(...off)));
+              }}>
                 {p.images.map((src, i) => (
                   <Image key={src} src={src} width={1200} height={750} sizes="92vw"
                     alt={`${p.title}, screenshot ${i + 1} of ${p.images.length}${p.client ? ", redrawn with demo data" : ""}`} />

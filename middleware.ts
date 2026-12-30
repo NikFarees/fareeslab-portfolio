@@ -13,7 +13,7 @@ export function middleware(req: NextRequest, event: NextFetchEvent) {
       fetch(`${base}/rest/v1/rpc/vs_bot`, {
         method: "POST",
         headers: { apikey: key!, "Content-Type": "application/json" },
-        body: JSON.stringify({ p_secret: secret, p_name: bot.name, p_kind: bot.kind, p_path: path.slice(0, 80) }),
+        body: JSON.stringify({ p_secret: secret, p_name: bot.name, p_kind: bot.kind, p_path: path.slice(0, 80), p_country: req.headers.get("x-vercel-ip-country") }),
       }).then(() => {}, () => {}),
     );
   }

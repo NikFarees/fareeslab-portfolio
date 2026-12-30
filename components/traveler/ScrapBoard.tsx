@@ -2,6 +2,7 @@
 
 import { useRef, type ReactNode } from "react";
 import { PROOF_EVENT } from "./ProofViewer";
+import { labelFor, track } from "@/lib/track";
 
 /**
  * The scrapbook board. Every `.scrap` inside it can be picked up and moved on wide screens.
@@ -51,9 +52,14 @@ export default function ScrapBoard({ children }: { children: ReactNode }) {
     d.el.classList.remove("dragging");
     drag.current = null;
     // Pointer capture sends the click to the scrap, not what was pressed, so act on it here.
+    if (d.moved && e.type === "pointerup") track("move_scrap");
     if (d.moved || e.type !== "pointerup") return;
     if (d.proof) dispatchEvent(new CustomEvent(PROOF_EVENT, { detail: d.proof }));
-    else if (d.link) window.open(d.link.href, "_blank", "noopener,noreferrer");
+    else if (d.link) {
+      const label = labelFor(d.link);
+      if (label) track(label);
+      window.open(d.link.href, "_blank", "noopener,noreferrer");
+    }
   };
   // Mouse clicks on links are handled in onPointerUp; keyboard Enter (detail 0) goes through as normal.
   const onClickCapture = (e: React.MouseEvent) => {
